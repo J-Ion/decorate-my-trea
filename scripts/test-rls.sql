@@ -137,7 +137,7 @@ begin
   raise notice 'ok: 1인 1하트 (토글)';
   -- 교수님 트리가 아니면 하트 없음
   v := public.toggle_professor_like('10000000-0000-0000-0000-000000000001');
-  if v ->> 'error' <> 'not_found' then raise exception 'expected not_found, got %', v; end if;
+  if (v ->> 'error') is distinct from 'not_found' then raise exception 'expected not_found, got %', v; end if;
   raise notice 'ok: 일반 트리에는 하트 없음';
 end $$;
 \echo '--- 누른 사람 비공개: professor_likes 직접 조회 불가 · RPC 반환에 user_id 없음'
@@ -172,7 +172,7 @@ do $$
 declare v jsonb;
 begin
   v := public.submit_letter('10000000-0000-0000-0000-000000000002', 'ball', '친구', '몰래', false, 'ip-p1', 'client-p1');
-  if v ->> 'error' <> 'tree_not_found' then
+  if (v ->> 'error') is distinct from 'tree_not_found' then
     raise exception 'expected tree_not_found for closed tree, got %', v;
   end if;
   raise notice 'ok: 닫힌 트리는 tree_not_found';
@@ -344,7 +344,7 @@ do $$
 declare v jsonb;
 begin
   v := public.admin_create_special_tree('남의 교수님 트리', '남 교수님', 'prof-evil');
-  if v ->> 'error' <> 'not_allowed' then raise exception 'expected not_allowed, got %', v; end if;
+  if (v ->> 'error') is distinct from 'not_allowed' then raise exception 'expected not_allowed, got %', v; end if;
   if exists (select 1 from public.trees where slug = 'prof-evil') then raise exception 'SHOULD NOT CREATE'; end if;
   raise notice 'ok: non-admin cannot create special tree';
 end $$;
@@ -381,19 +381,19 @@ do $$
 declare v jsonb;
 begin
   v := public.admin_create_special_tree('', '이름', 'prof-x1');
-  if v ->> 'error' <> 'invalid_title' then raise exception 'expected invalid_title, got %', v; end if;
+  if (v ->> 'error') is distinct from 'invalid_title' then raise exception 'expected invalid_title, got %', v; end if;
   v := public.admin_create_special_tree('제목', '', 'prof-x2');
-  if v ->> 'error' <> 'invalid_owner_name' then raise exception 'expected invalid_owner_name, got %', v; end if;
+  if (v ->> 'error') is distinct from 'invalid_owner_name' then raise exception 'expected invalid_owner_name, got %', v; end if;
   v := public.admin_create_special_tree('제목', '이름', 'BAD SLUG');
-  if v ->> 'error' <> 'invalid_slug' then raise exception 'expected invalid_slug, got %', v; end if;
+  if (v ->> 'error') is distinct from 'invalid_slug' then raise exception 'expected invalid_slug, got %', v; end if;
   v := public.admin_create_special_tree('제목', '이름', 'prof-new');
-  if v ->> 'error' <> 'slug_taken' then raise exception 'expected slug_taken, got %', v; end if;
+  if (v ->> 'error') is distinct from 'slug_taken' then raise exception 'expected slug_taken, got %', v; end if;
   v := public.admin_create_special_tree('제목', '이름', null, 'user');
-  if v ->> 'error' <> 'invalid_kind' then raise exception 'expected invalid_kind, got %', v; end if;
+  if (v ->> 'error') is distinct from 'invalid_kind' then raise exception 'expected invalid_kind, got %', v; end if;
   v := public.admin_create_special_tree('제목', '이름', 'prof-x3', 'professor', 'nope');
-  if v ->> 'error' <> 'invalid_theme' then raise exception 'expected invalid_theme, got %', v; end if;
+  if (v ->> 'error') is distinct from 'invalid_theme' then raise exception 'expected invalid_theme, got %', v; end if;
   v := public.admin_create_special_tree('제목', '이름', 'prof-x4', 'professor', 'chalkboard', 'nope');
-  if v ->> 'error' <> 'invalid_department' then raise exception 'expected invalid_department, got %', v; end if;
+  if (v ->> 'error') is distinct from 'invalid_department' then raise exception 'expected invalid_department, got %', v; end if;
   if (select count(*) from public.trees where slug like 'prof-x%') <> 0 then raise exception 'SHOULD NOT CREATE on invalid input'; end if;
   raise notice 'ok: 잘못된 입력은 error 코드로 (예외 문장 노출 없음)';
 end $$;
@@ -600,7 +600,7 @@ do $$
 declare v jsonb;
 begin
   v := public.admin_update_special_tree('10000000-0000-0000-0000-000000000003', '남이 바꾼 이름', '남', 'classic', 'cse', null);
-  if v ->> 'error' <> 'not_allowed' then raise exception 'expected not_allowed, got %', v; end if;
+  if (v ->> 'error') is distinct from 'not_allowed' then raise exception 'expected not_allowed, got %', v; end if;
   if (select title from public.trees where id = '10000000-0000-0000-0000-000000000003') <> '이 교수님 트리' then
     raise exception 'SHOULD NOT CHANGE title';
   end if;
@@ -650,7 +650,7 @@ do $$
 declare v jsonb;
 begin
   v := public.admin_update_special_tree('10000000-0000-0000-0000-000000000004', '관리자가 바꾼 학생 트리', '학생', 'classic', null, null);
-  if v ->> 'error' <> 'not_a_special_tree' then raise exception 'expected not_a_special_tree, got %', v; end if;
+  if (v ->> 'error') is distinct from 'not_a_special_tree' then raise exception 'expected not_a_special_tree, got %', v; end if;
   if (select title from public.trees where id = '10000000-0000-0000-0000-000000000004') <> '내 트리' then
     raise exception 'SHOULD NOT CHANGE user tree';
   end if;
@@ -662,17 +662,17 @@ do $$
 declare v jsonb; v_long text := repeat('가', 201);
 begin
   v := public.admin_update_special_tree('20000000-0000-0000-0000-000000000009', '제목', '이름', 'classic', null, null);
-  if v ->> 'error' <> 'not_found' then raise exception 'expected not_found, got %', v; end if;
+  if (v ->> 'error') is distinct from 'not_found' then raise exception 'expected not_found, got %', v; end if;
   v := public.admin_update_special_tree('10000000-0000-0000-0000-000000000003', '', '이름', 'classic', null, null);
-  if v ->> 'error' <> 'invalid_title' then raise exception 'expected invalid_title, got %', v; end if;
+  if (v ->> 'error') is distinct from 'invalid_title' then raise exception 'expected invalid_title, got %', v; end if;
   v := public.admin_update_special_tree('10000000-0000-0000-0000-000000000003', '제목', '', 'classic', null, null);
-  if v ->> 'error' <> 'invalid_owner_name' then raise exception 'expected invalid_owner_name, got %', v; end if;
+  if (v ->> 'error') is distinct from 'invalid_owner_name' then raise exception 'expected invalid_owner_name, got %', v; end if;
   v := public.admin_update_special_tree('10000000-0000-0000-0000-000000000003', '제목', '이름', 'nope', null, null);
-  if v ->> 'error' <> 'invalid_theme' then raise exception 'expected invalid_theme, got %', v; end if;
+  if (v ->> 'error') is distinct from 'invalid_theme' then raise exception 'expected invalid_theme, got %', v; end if;
   v := public.admin_update_special_tree('10000000-0000-0000-0000-000000000003', '제목', '이름', 'classic', 'nope', null);
-  if v ->> 'error' <> 'invalid_department' then raise exception 'expected invalid_department, got %', v; end if;
+  if (v ->> 'error') is distinct from 'invalid_department' then raise exception 'expected invalid_department, got %', v; end if;
   v := public.admin_update_special_tree('10000000-0000-0000-0000-000000000003', '제목', '이름', 'classic', null, v_long);
-  if v ->> 'error' <> 'invalid_description' then raise exception 'expected invalid_description, got %', v; end if;
+  if (v ->> 'error') is distinct from 'invalid_description' then raise exception 'expected invalid_description, got %', v; end if;
   if (select title from public.trees where id = '10000000-0000-0000-0000-000000000003') <> '이 교수님께 드리는 트리' then
     raise exception 'SHOULD NOT CHANGE on invalid input';
   end if;
@@ -737,35 +737,35 @@ begin
   end loop;
   if v_ok <> 4 then raise exception 'expected 4 more ok in a minute, got %', v_ok; end if;
   v_res := public.submit_letter(v_tree, 'ball', '친구', '여섯 번째', false, 'ip-a', 'client-a');
-  if v_res ->> 'error' <> 'rate_client_minute' then
+  if (v_res ->> 'error') is distinct from 'rate_client_minute' then
     raise exception 'expected rate_client_minute, got %', v_res;
   end if;
   raise notice 'ok: 같은 브라우저 분당 5 제한';
 
   -- 3) 같은 브라우저 트리당 하루 10 (client-day 는 지난 2시간 안에 이미 10건)
   v_res := public.submit_letter(v_tree, 'star', '친구', '열한 번째', false, 'ip-b', 'client-day');
-  if v_res ->> 'error' <> 'rate_client_tree_day' then
+  if (v_res ->> 'error') is distinct from 'rate_client_tree_day' then
     raise exception 'expected rate_client_tree_day, got %', v_res;
   end if;
   raise notice 'ok: 트리당 하루 10 제한';
 
   -- 4) 같은 IP 분당 30 (ip-hot 은 방금 30건)
   v_res := public.submit_letter(v_tree, 'star', '친구', 'IP 몰림', false, 'ip-hot', 'client-c');
-  if v_res ->> 'error' <> 'rate_ip_minute' then
+  if (v_res ->> 'error') is distinct from 'rate_ip_minute' then
     raise exception 'expected rate_ip_minute, got %', v_res;
   end if;
   raise notice 'ok: 같은 IP 분당 30 제한';
 
   -- 5) 없는 트리
   v_res := public.submit_letter('20000000-0000-0000-0000-000000000009', 'ball', '친구', '내용', false, 'ip-e', 'client-e');
-  if v_res ->> 'error' <> 'tree_not_found' then
+  if (v_res ->> 'error') is distinct from 'tree_not_found' then
     raise exception 'expected tree_not_found, got %', v_res;
   end if;
   raise notice 'ok: 없는 트리는 저장하지 않음';
 
   -- 6) 빈 편지
   v_res := public.submit_letter(v_tree, 'ball', '친구', '   ', false, 'ip-e', 'client-e');
-  if v_res ->> 'error' <> 'invalid_content' then
+  if (v_res ->> 'error') is distinct from 'invalid_content' then
     raise exception 'expected invalid_content, got %', v_res;
   end if;
   raise notice 'ok: 빈 편지는 저장하지 않음';

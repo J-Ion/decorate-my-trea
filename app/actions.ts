@@ -27,6 +27,8 @@ function readSpecialTreeForm(fd: FormData) {
 }
 
 export type FormState = { error?: string } | undefined;
+// 실패해도 입력이 남도록 보낸 값을 돌려준다 — React 19 는 폼 액션이 끝나면 비제어 입력을 defaultValue 로 되돌린다
+export type EditFormState = { error: string; values: Record<string, string> } | undefined;
 
 // ---------- 데모 로그인 (spec.md 4.2, 데모 모드 전용) ----------
 async function writeDemoSession(s: DemoSession) {
@@ -253,22 +255,26 @@ const UPDATE_ERRORS: Record<string, string> = {
 };
 const UPDATE_FAILED = "고치지 못했어요. 잠시 후 다시 시도해 주세요.";
 
-export async function adminUpdateSpecialTree(_: FormState, fd: FormData): Promise<FormState> {
-  if (demoMode) return { error: "데모라 저장되지 않아요. 실서버에서 고칠 수 있어요." };
+export async function adminUpdateSpecialTree(_: EditFormState, fd: FormData): Promise<EditFormState> {
+  if (demoMode) redirect("/admin?tab=list&toast=demo"); // spec.md 2.3, adminIssueReadLink 와 같음
+  const values = Object.fromEntries(
+    ["title", "owner_name", "description", "theme", "department"].map((k) => [k, String(fd.get(k) ?? "")]),
+  );
+  const fail = (error: string) => ({ error, values });
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "로그인이 필요해요." };
+  if (!user) return fail("로그인이 필요해요.");
   const v = readSpecialTreeForm(fd);
-  if (!v.title || !v.owner_name) return { error: "제목과 이름을 입력해주세요." };
+  if (!v.title || !v.owner_name) return fail("제목과 이름을 입력해주세요.");
   // 주소(slug)는 바꾸지 않는다 — 교수님 열람 링크가 /t/<slug>?key=… 라서 깨진다 (0007)
   const { data, error } = await supabase.rpc("admin_update_special_tree", {
     p_tree_id: String(fd.get("tree_id")),
     p_title: v.title, p_owner_name: v.owner_name,
     p_theme: v.theme, p_department: v.department, p_description: v.description,
   });
-  if (error) return { error: UPDATE_FAILED };
+  if (error) return fail(UPDATE_FAILED);
   const r = (data ?? {}) as { ok?: boolean; error?: string };
-  if (r.ok !== true) return { error: UPDATE_ERRORS[r.error ?? ""] ?? UPDATE_FAILED };
+  if (r.ok !== true) return fail(UPDATE_ERRORS[r.error ?? ""] ?? UPDATE_FAILED);
   // 보던 필터로 돌아간다 (adminSetTreeOpen 과 같음, spec.md 2.3)
   const filterRaw = String(fd.get("filter") ?? "");
   const filter = LIST_FILTERS.includes(filterRaw) ? filterRaw : "";

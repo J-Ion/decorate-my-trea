@@ -565,6 +565,18 @@
 ## 타임라인에 아직 없는 작업
 > 타임라인을 고칠 수 없는 사람·세션이 찾은 작업을 여기에 적고, 타임라인 편집 권한이 있는 사람이 번호를 붙여 옮깁니다. 옮긴 뒤에는 여기서 지웁니다.
 
+- [ ] **S15·S17 완료 — 타임라인에서 완료 체크 (2026-11-27, PR #24)** — 👥 타임라인 편집 권한이 있는 사람. 타임라인 블록 안은 다음 동기화 때 덮어써지므로 완료 기록은 여기에 둡니다. 타임라인에서 S15·S17을 체크하고 아래 내용을 설명에 옮긴 뒤 이 항목을 지워 주세요.
+  - **S15**
+    - Vercel Analytics: `@vercel/analytics` 설치, `components/WebAnalytics.tsx`를 `app/layout.tsx`에 넣고 Vercel 프로젝트의 Web Analytics를 켰다. QA 데모 배포(환경변수 없음)에서는 스크립트를 부르지 않는다. Preview 배포 방문은 수집된다(라이브러리가 NODE_ENV로 판단) — 대시보드에서 환경별로 나눠 본다.
+    - `?key=` 미수집: 라이브러리는 검색어가 붙은 전체 주소를 보내므로, `beforeSend`가 검색어·해시를 지우는 것이 **유일한 보호 장치**다 (지우지 말 것, spec.md 4.5·4.6). referrer는 `beforeSend`가 다루지 않는다 — 키가 붙은 주소는 `referrer: no-referrer`로 막지만 이를 무시하는 오래된 인앱 웹뷰에서는 남을 수 있다 (spec.md 4.6 한계).
+    - Sentry: **붙이지 않는다**. 남은 기간에 DSN·소스맵·개인정보(편지 내용이 오류 문맥에 실리지 않게) 설정까지 할 여유가 없고, 오류는 `app/error.tsx`와 Vercel 함수 로그로 본다.
+    - Supabase 상태 2026-11-27 확인: 프로젝트 `uzzcklykbqqekcgmjwtu` 정상 가동(`/auth/v1/health` 200, `get_stats()` 200, `reveal_at` 2026-12-24T15:00Z = 12/25 00:00 KST), `trees` 0건·`letters` 0건.
+  - **S17**
+    - `getUser`·`getTreeBySlug` React `cache()` — `main`에 이미 있음(`4d0f1be`, 2026-11-16).
+    - `get_stats()`·`getRevealAt()` 60초 캐시 — `main`에 있음: `lib/data.ts` `sharedCache`(서버 인스턴스 메모리, 실패는 캐시하지 않음). 편지·장식은 매번 조회.
+    - 미들웨어: 세션 쿠키가 없는 방문자는 Auth 서버를 부르지 않고, matcher에서 `_next/*`·`api/`·이미지를 뺐다 — `main`에 있음.
+    - 인덱스: `0008_letters_visible_index.sql`로 `letters_visible_tree_idx (tree_id, created_at) where not hidden` 추가 (운영 DB 적용). `not hidden` 조건이 있는 `get_ornaments()`·`get_letters_by_read_key()`용이다. 주인 화면의 RLS 조회는 조건이 `not hidden`을 항상 포함하지 않아 이 인덱스를 못 쓸 수 있다 — 운영 DB에서 `EXPLAIN`으로 확인 필요.
+    - 계측(S17 부분만 뺀 빌드와 비교, 요청별 Supabase HTTP 호출 수): 홈 `/` 5회 연속 = 전 2·2·2·2·2 / 후 2·0·0·0·0, `/t/<없는 트리>`·`/professors`는 1회 그대로. 데모 `/t/demo` 200, lint·typecheck·build 통과.
 - [ ] **S21 진행 상황 (2026-11-25, PR #17 머지 `7776c1b`)** — 🛠 서버(민준). S21은 아직 완료 체크하지 않는다 (아래 남은 일). 타임라인 S21 설명에 반영해 주세요.
   - [x] `getProfessors`·`toggleProfessorLike`·`adminSetTreeOpen`·`saveTreeStyle`·`getReportedLetters`, `saveMyTree` 뒤 `/me?toast=renamed`
   - [x] `getTreeBySlug`의 닫힌 트리 처리 — 허락 대기 트리는 주인·관리자만, 닫힌 트리는 "편지 쓰기" 버튼 숨김·`/t/[slug]/write` 404
@@ -584,7 +596,7 @@
   - [x] `scripts/test-rls.sql`: 공개 전 0건, 틀린·이전·빈·null 키 0건, 공개 후 맞는 키만(숨김 제외), 닫힌 트리 0건, 일반 유저·anon `read_key` 못 읽음·못 씀, 비관리자 발급 실패 — 빈 로컬 Postgres 16에서 통과
   - [x] `lib/data.ts` `getLettersByReadKey()`·`AdminTreeRow.read_key`, `app/actions.ts` `adminIssueReadLink` (데모: `/t/prof-demo?key=demo`만)
   - [ ] 👤 운영 DB에 `0005` 적용 (SQL Editor, **이 PR을 배포하기 전에** — 없으면 `?key=` 주소가 오류 화면, 링크 만들기 실패) 후 실서버에서 링크 발급·열람 확인. 0003을 다시 돌렸다면 0005도 다시 돌린다 (0003이 `admin_list_special_trees`를 0005 이전 모양으로 되돌림)
-  - [ ] 관측 도구(S15)를 붙일 때 `?key=`가 수집되지 않게
+  - [x] 관측 도구(S15)를 붙일 때 `?key=`가 수집되지 않게 — 2026-11-27: `components/WebAnalytics.tsx`가 경로만 보내고 검색어를 지운다 (spec.md 4.5·4.6)
 - [ ] **교수님 열람 링크 — 관리자 화면 (T9 완료 후보)** — 🖥 프론트엔드(와장창프론트엔드 리뷰)
   - [x] `/admin` 교수님 목록: "열람 링크 만들기 / 링크 다시 만들기"(확인 창) + `ReadLinkBox`(링크 보기·복사) + "다시 만들면 이전 링크는 못 써요" 안내
   - [x] `/t/[slug]` page: `?key=` 분기, 키가 붙은 주소 `robots: noindex, nofollow`·`referrer: no-referrer`, OG url에 키 없음

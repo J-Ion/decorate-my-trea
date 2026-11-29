@@ -56,7 +56,9 @@ export async function POST(req: NextRequest) {
   // 데모 모드에서는 빈 값만 거절하고, 아래 검증은 실서버와 똑같이 거친다 (spec.md 5.2)
   const validTreeId = isConfigured ? UUID.test(treeId) : treeId.length > 0;
   if (!validTreeId) return reply({ error: "트리를 찾을 수 없어요." }, 404);
-  if (!isValidOrnament(ornamentType)) return reply({ error: "장식을 골라주세요." }, 400);
+  // 선택지에서 뺀 장식(예전 화면을 열어 둔 사람)도 여기로 온다. 금칙어 400과 구분하도록 code를 붙인다 (spec.md 5.2)
+  if (!isValidOrnament(ornamentType))
+    return reply({ error: "이 장식은 이제 고를 수 없어요. 새로 고침한 뒤 다른 장식을 골라 주세요.", code: "invalid_ornament" }, 400);
   if (content.length < 1 || content.length > 1000)
     return reply({ error: "편지는 1~1000자로 써주세요." }, 400);
   if (hasBannedWord(content) || hasBannedWord(nickname))

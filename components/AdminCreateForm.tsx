@@ -34,7 +34,7 @@ export default function AdminCreateForm() {
           <label htmlFor="t-dept" className={label}>학과</label>
           <select id="t-dept" name="department" defaultValue="" className={input}>
             <option value="">선택 안 함</option>
-            {DEPARTMENTS.filter((d) => d.id !== "grad" && d.id !== "etc").map((d) => (
+            {DEPARTMENTS.filter((d) => !d.retired).map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
           </select>

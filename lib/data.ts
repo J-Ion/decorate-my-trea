@@ -63,7 +63,7 @@ const DEMO_TREES: Tree[] = [
     created_at: new Date().toISOString(),
   },
 ];
-const DEMO_TYPES = ["ball-red", "jigok", "sock", "star", "coffee", "aplus", "gift", "stairs77", "snowman", "gwamegi", "bell", "dept-cse"];
+const DEMO_TYPES = ["ball-red", "emblem", "sock", "cookie", "coffee", "aplus", "gift", "flask", "snowman", "grad", "bell", "dept-cse"];
 const DEMO_ORNAMENTS: OrnamentRow[] = DEMO_TYPES.map((t, i) => ({
   id: `demo-${i}`, ornament_type: t, nickname: ["룸메", "실험실 동기", "익명의 산타", "과대", "새터 조원"][i % 5],
   created_at: new Date().toISOString(),

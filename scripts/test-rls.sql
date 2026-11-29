@@ -791,3 +791,55 @@ do $$ begin
   raise notice 'ok: letters_visible_tree_idx (where not hidden)';
 end $$;
 \echo '=== 0008 테스트 통과'
+
+-- =========================================================
+-- 0009: 학과 id 3개 추가 (hss · gift · gsit) — spec.md 2.2-4 · 5.3
+-- =========================================================
+\echo '--- 0009 적용, 다시 적용 (재실행해도 안전)'
+reset role;
+\i supabase/migrations/0009_departments_hss_gift_gsit.sql
+\i supabase/migrations/0009_departments_hss_gift_gsit.sql
+
+\echo '--- 0009: 관리자는 새 학과로 교수님 트리를 만들고 고칠 수 있다'
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$
+declare v jsonb; v_id uuid; d text;
+begin
+  foreach d in array array['hss', 'gift', 'gsit'] loop
+    v := public.admin_create_special_tree('새 학과 트리', '새 교수님', 'prof-d9-' || d, 'professor', 'chalkboard', d, null);
+    if (v ->> 'ok')::boolean is not true then raise exception 'create with % should be ok, got %', d, v; end if;
+    v_id := (v ->> 'id')::uuid;
+    if (select department from public.trees where id = v_id) <> d then raise exception 'department % not saved', d; end if;
+  end loop;
+  v := public.admin_update_special_tree('10000000-0000-0000-0000-000000000003', '이 교수님께 드리는 트리', '이 교수님', 'classic', 'gsit', null);
+  if (v ->> 'ok')::boolean is not true then raise exception 'update to gsit should be ok, got %', v; end if;
+  if (select department from public.trees where id = '10000000-0000-0000-0000-000000000003') <> 'gsit' then
+    raise exception 'department gsit not saved';
+  end if;
+  -- 예전 학과 id 는 계속 허용, 모르는 id 는 계속 거절
+  v := public.admin_update_special_tree('10000000-0000-0000-0000-000000000003', '이 교수님께 드리는 트리', '이 교수님', 'classic', 'grad', null);
+  if (v ->> 'ok')::boolean is not true then raise exception 'existing id grad should stay valid, got %', v; end if;
+  v := public.admin_create_special_tree('제목', '이름', 'prof-d9-x', 'professor', 'chalkboard', 'nope');
+  if (v ->> 'error') is distinct from 'invalid_department' then raise exception 'expected invalid_department, got %', v; end if;
+  raise notice 'ok: hss·gift·gsit 학과로 만들기·고치기';
+end $$;
+reset role;
+delete from public.trees where slug like 'prof-d9-%';
+\echo '=== 0009 테스트 통과'
+
+\echo '--- 0009: 권한은 그대로 (일반 사용자 not_allowed, anon 실행 불가)'
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$
+declare v jsonb;
+begin
+  v := public.admin_create_special_tree('제목', '이름', 'prof-x10', 'professor', 'classic', 'hss');
+  if (v ->> 'error') is distinct from 'not_allowed' then raise exception 'expected not_allowed, got %', v; end if;
+  raise notice 'ok: non-admin cannot create with new department';
+end $$;
+reset role; set role anon;
+do $$ begin
+  perform public.admin_create_special_tree('제목', '이름', 'prof-x11', 'professor', 'classic', 'hss');
+  raise exception 'SHOULD NOT CALL';
+exception when insufficient_privilege then raise notice 'ok: anon cannot create special tree'; end $$;
+reset role;
+\echo '=== 0009 권한 테스트 통과'

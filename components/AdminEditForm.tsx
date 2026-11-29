@@ -15,7 +15,7 @@ export default function AdminEditForm({ tree, filter }: {
   // 만들 때(AdminCreateForm)와 같은 선택지. 예전에 다른 값으로 저장된 트리는 그 값도 남겨 둬 저장 시 바뀌지 않게 한다
   const themeIds: string[] = ["chalkboard", "classic"];
   if (!themeIds.includes(tree.theme)) themeIds.push(tree.theme);
-  const depts = DEPARTMENTS.filter((d) => (d.id !== "grad" && d.id !== "etc") || d.id === tree.department);
+  const depts = DEPARTMENTS.filter((d) => !d.retired || d.id === tree.department);
   const input = "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-[15px] text-slate-900";
   const label = "text-sm font-bold";
   const uid = (name: string) => `edit-${name}-${tree.id}`;

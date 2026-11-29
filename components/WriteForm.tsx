@@ -29,8 +29,9 @@ function reducedMotion() {
 }
 
 // 응답 코드별 오류 제목 (spec.md 3장 5). 본문은 서버 문구를 그대로 쓴다 — 응답 형식(5.2)은 그대로
-function errorTitle(status: number) {
-  if (status === 400) return "쓸 수 없는 말이 들어 있어요"; // 길이·장식은 보내기 전에 검사하므로 400은 대부분 금칙어
+function errorTitle(status: number, code?: unknown) {
+  if (status === 400 && code === "invalid_ornament") return "고를 수 없는 장식이에요"; // 선택지에서 빠진 장식 (예전 화면)
+  if (status === 400) return "쓸 수 없는 말이 들어 있어요"; // 길이는 보내기 전에 검사하므로 나머지 400은 대부분 금칙어
   if (status === 404) return "트리를 찾을 수 없어요";
   if (status === 429) return "잠시만 쉬었다 써 주세요";
   return "편지를 달지 못했어요";
@@ -42,10 +43,11 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
 
   const tabs = useMemo(() => {
     const t: { id: string; name: string; items: Ornament[] }[] = [];
-    if (isProfessor) t.push({ id: "prof", name: "👨‍🏫 교수님 전용", items: PROFESSOR_ORNAMENTS });
-    t.push({ id: "basic", name: "기본", items: ORNAMENTS.filter((o) => o.group === "basic") });
-    t.push({ id: "postech", name: "🦁 POSTECH", items: ORNAMENTS.filter((o) => o.group === "postech") });
-    t.push({ id: "dept", name: "학과", items: DEPARTMENTS.map((d) => deptOrnament(d.id)!) });
+    const prof = PROFESSOR_ORNAMENTS.filter((o) => !o.retired);
+    if (isProfessor && prof.length > 0) t.push({ id: "prof", name: "👨‍🏫 교수님 전용", items: prof });
+    t.push({ id: "basic", name: "기본", items: ORNAMENTS.filter((o) => o.group === "basic" && !o.retired) });
+    t.push({ id: "postech", name: "🦁 POSTECH", items: ORNAMENTS.filter((o) => o.group === "postech" && !o.retired) });
+    t.push({ id: "dept", name: "학과", items: DEPARTMENTS.filter((d) => !d.retired).map((d) => deptOrnament(d.id)!) });
     return t;
   }, [isProfessor]);
   const allItems = useMemo(() => tabs.flatMap((t) => t.items), [tabs]);
@@ -152,7 +154,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       setSending(false);
-      const title = errorTitle(res.status);
+      const title = errorTitle(res.status, json.code);
       const same = typeof json.error === "string" && json.error.replace(/[.!\s]+$/, "") === title; // 제목과 같은 문구면 본문은 안내로
       const body = json.error && !same ? json.error : res.status === 404 ? "링크가 맞는지 확인해 주세요." : "문제가 생겼어요. 다시 시도해주세요.";
       return setError({ title, body });

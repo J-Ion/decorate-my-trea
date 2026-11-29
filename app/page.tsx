@@ -9,7 +9,7 @@ import { TOTAL_BULBS, getSeason, parseForcedDday } from "@/lib/season";
 
 export const dynamic = "force-dynamic";
 
-const PREVIEW = ["ball-red", "jigok", "sock", "star", "coffee", "aplus", "gift", "stairs77", "snowman", "gwamegi"].map(
+const PREVIEW = ["ball-red", "emblem", "sock", "ponix-cookie", "coffee", "aplus", "gift", "flask", "snowman", "dept-cse"].map(
   (t, i) => ({ id: `p${i}`, ornament_type: t, nickname: ["룸메", "동기", "익명의 산타", "과대", "조원"][i % 5] }),
 );
 

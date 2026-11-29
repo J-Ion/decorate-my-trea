@@ -6,7 +6,7 @@ import { WebAnalytics } from "@/components/WebAnalytics";
 
 // 방문 수집은 환경변수가 있는 배포에서만 붙인다. 환경변수 없이 도는 QA 데모
 // (spec.md 1.1 데모 배포)에서는 스크립트를 부르지 않는다. Preview 배포도 같이
-// 수집되며(라이브러리가 NODE_ENV로 판단), 대시보드에서 환경별로 나춰 본다.
+// 수집되며(라이브러리가 NODE_ENV로 판단), 대시보드에서 환경별로 나눠 본다.
 const analyticsOn = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
 );

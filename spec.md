@@ -79,7 +79,7 @@
 | --- | --- | --- |
 | 트리 화면 / 인터랙션 | 클라이언트 | `components/TreeScene.tsx`, `TreeView.tsx`, `useRevealRefresh.ts`, `WriteForm.tsx`, `LetterModal.tsx`, `Snow.tsx`, `Countdown.tsx`, `ShareButtons.tsx`, `lib/season.ts`, `app/globals.css` (애니메이션 부분), `scripts/perf-measure.mjs`, `scripts/reveal-check.mjs`, `docs/qa-c2-device.md` |
 | 카카오톡 공유 (선택) | 클라이언트 | `lib/kakao.ts` |
-| 페이지 / 폼 | 프론트엔드 | `app/**/page.tsx`, `app/**/loading.tsx`, `app/layout.tsx`, `app/not-found.tsx`, `app/error.tsx`, `app/opengraph-image.png`, `components/TreeForm.tsx`, `LoginButtons.tsx`, `ClaimForm.tsx`, `AdminCreateForm.tsx`, (새로) `ProfessorList.tsx`, `TreeStyleForm.tsx`, `OwnerMenu.tsx`, `Toast.tsx`, `ShareLinkButtons.tsx`, `ReadLinkBox.tsx`, `InAppNotice.tsx`, `ConfirmSubmitButton.tsx`, `LoadingSkeleton.tsx`, `package.json` (프론트엔드 의존성) |
+| 페이지 / 폼 | 프론트엔드 | `app/**/page.tsx`, `app/**/loading.tsx`, `app/layout.tsx`, `components/WebAnalytics.tsx`, `app/not-found.tsx`, `app/error.tsx`, `app/opengraph-image.png`, `components/TreeForm.tsx`, `LoginButtons.tsx`, `ClaimForm.tsx`, `AdminCreateForm.tsx`, (새로) `ProfessorList.tsx`, `TreeStyleForm.tsx`, `OwnerMenu.tsx`, `Toast.tsx`, `ShareLinkButtons.tsx`, `ReadLinkBox.tsx`, `InAppNotice.tsx`, `ConfirmSubmitButton.tsx`, `LoadingSkeleton.tsx`, `package.json` (프론트엔드 의존성) |
 | 데이터 / 서버 | 서버 | `app/actions.ts`, `app/api/**`, `app/auth/**`, `middleware.ts`, `lib/data.ts`, `lib/supabase/**`, `lib/moderation.ts`, `supabase/migrations/**`, `scripts/test-rls.sql`, Vercel·Supabase 설정 |
 | CI / 관측 | 서버 | `.github/workflows/**`, (선택) `sentry.*.config.ts`, `instrumentation.ts` |
 | 작업 관리 | 공통 | `plan.md`, `scripts/sync-plan.mjs` (7장) |
@@ -220,8 +220,8 @@
   - 같은 요청 안의 같은 조회는 한 번만 한다 (React `cache()`로 `getUser`·`getTreeBySlug` 중복 제거).
   - 홈 통계는 실시간일 필요가 없다: 결과를 최대 60초 캐시한다. 편지 본문·장식처럼 권한이 걸린 조회는 **캐시하지 않는다** (사용자별 RLS).
   - 공개 시점 판단은 여전히 DB(`is_revealed()`)가 한다. 무작위 대기는 요청을 흩는 용도일 뿐 권한과 무관하다.
-  - **관측(S15, 2026-11-27)**: Vercel Web Analytics로 방문 수만 센다 (쿠키를 쓰지 않는다). 트리 주소의 `?key=`(4.6)는 보내지 않는다 — Next 통합이 경로(`/t/<slug>`)만 보내고, `components/WebAnalytics.tsx`의 `beforeSend`가 검색어·해시를 한 번 더 지운다. 스크립트는 환경변수가 있는 배포에서만 붙이고 QA 데모 배포에서는 부르지 않는다 (Preview 배포 방문도 같은 프로젝트 통계에 들어가며 대시보드에서 환경별로 나춰 본다).
-  - **인덱스(S17, 2026-11-27)**: 0시 트리 조회는 모두 "트리 하나 + 숨김 아님"이다. `0008`의 `letters_visible_tree_idx (tree_id, created_at) where not hidden`가 그 경로를 받는다 (5.3).
+  - **관측(S15, 2026-11-27)**: Vercel Web Analytics로 방문 수만 센다 (쿠키를 쓰지 않는다). 트리 주소의 `?key=`(4.6)는 보내지 않는다 — 라이브러리는 검색어가 붙은 전체 주소를 보내므로 `components/WebAnalytics.tsx`의 `beforeSend`가 검색어·해시를 지우는 것이 유일한 보호 장치다. referrer는 `beforeSend`가 다루지 않으며 키 주소의 `referrer: no-referrer`(4.6)에 맡긴다 — 이를 무시하는 오래된 인앱 웹뷰에서는 referrer에 키가 남을 수 있다. 스크립트는 환경변수가 있는 배포에서만 붙이고 QA 데모 배포에서는 부르지 않는다 (Preview 배포 방문도 같은 프로젝트 통계에 들어가며 대시보드에서 환경별로 나눠 본다).
+  - **인덱스(S17, 2026-11-27)**: 0시 장식·열람 링크 조회(`get_ornaments()`·`get_letters_by_read_key()`)는 "트리 하나 + 숨김 아님"이라 `0008`의 `letters_visible_tree_idx (tree_id, created_at) where not hidden`가 받는다. 주인 화면의 RLS 조회는 정책 조건에 `not hidden`이 항상 들어가지 않아 이 인덱스를 못 쓸 수 있다 — 운영 DB `EXPLAIN`으로 확인 (5.3).
 - **공개 순간 새로 고침 (C12, `components/useRevealRefresh.ts`)**
   - 공개 시각이 지나면 무작위 대기 동안에도 "🎁 산타가 편지를 꺼내는 중이에요…"를 보여 주고, 위 카운트다운 자리는 "곧 열려요"로 바꾼다 ("편지가 열렸어요"는 실제로 열린 화면에서만). 이때 장식을 누르면 "편지를 꺼내는 중"이라고 알린다.
   - 한 화면은 앞 요청이 끝난 뒤에만 다음 요청을 보낸다 (응답이 느려도 요청이 겹쳐 쌓이지 않게).
@@ -250,7 +250,7 @@
 - 키 확인(`check_read_key`)은 공개 전에도 맞는지만 알려 준다 — 공개 전 열람 화면(잠금·카운트다운)을 그리기 위해서이며 본문·고백 여부는 내보내지 않는다.
 - 화면: 키가 맞으면 주인과 같은 열람 화면(`TreeView` `reader`) — 공개 전엔 "편지는 12월 25일 0시에 열려요", 공개 후 장식을 눌러 편지(고백 라벨 포함)를 읽는다. 공유·스토리 저장·주인 메뉴·**신고 버튼은 없다** (신고는 주인 계정 권한). 키가 틀리면 아무 안내 없이 일반 방문자 화면.
 - 키는 `claim_code`처럼 관리자 말고는 읽을 수 없다: anon·authenticated의 컬럼 권한에 넣지 않고(`claim_code`와 같음), insert·update 권한에도 넣지 않는다. 관리자는 `admin_list_special_trees()`로만 본다.
-- 키가 붙은 주소는 검색에 안 잡히게 `robots: noindex, nofollow`, 다른 사이트로 주소가 넘어가지 않게 `referrer: no-referrer`(오래된 인앱 WebView는 기본값이 전체 주소를 보낸다), OG·공유 주소에는 키를 넣지 않는다. 관측 도구(S15)를 붙일 때 `key` 쿼리를 수집하지 않게 한다 — 2026-11-27: `components/WebAnalytics.tsx`가 이벤트 주소에서 검색어·해시를 지워 보낸다 (Next 통합은 경로만 보내고, 라이브러리가 바뀌어도 키가 새지 않게 한 번 더 지운다).
+- 키가 붙은 주소는 검색에 안 잡히게 `robots: noindex, nofollow`, 다른 사이트로 주소가 넘어가지 않게 `referrer: no-referrer`(오래된 인앱 WebView는 기본값이 전체 주소를 보낸다), OG·공유 주소에는 키를 넣지 않는다. 관측 도구(S15)를 붙일 때 `key` 쿼리를 수집하지 않게 한다 — 2026-11-27: `components/WebAnalytics.tsx`가 이벤트 주소에서 검색어·해시를 지워 보낸다 (라이브러리는 검색어가 붙은 전체 주소를 보내므로 이것이 유일한 보호 장치다. referrer는 지우지 못해 위 `no-referrer`에 맡기며, 이를 무시하는 오래된 인앱 WebView에서는 referrer에 키가 남을 수 있다 — 알려진 한계).
 - **운영**: 링크는 관리자가 교수님께만 직접 보낸다 (12월 초). 12/25에 교수님 링크로 편지가 보이는지 확인한다. 배포 전에 운영 DB에 `0005`를 먼저 적용한다 (없으면 `?key=` 주소가 오류 화면, 링크 만들기가 실패).
 - 데모 모드에서만 `/t/prof-demo?key=demo`가 맞는 키다 (`?dday=0`이면 가짜 편지가 열림). Supabase가 설정된 서버에서는 데모 키가 없다.
 
@@ -321,7 +321,7 @@
 - `professor_likes(tree_id, user_id, created_at)` — **추가 예정**. 기본키 `(tree_id, user_id)`, `kind = 'professor'` 트리만. 테이블 직접 조회·변경은 막고 RPC로만 접근
 - **RLS** (`0006`, 4.6): `trees` SELECT 정책(`trees readable`)을 `using (kind = 'user' or is_open or auth.uid() = owner_id or public.is_admin())` 로 다시 만든다 (`drop policy if exists` 후 생성 — 재실행 안전). `list_professors()`·`admin_list_special_trees()`·`submit_letter()` 는 `security definer` 라 영향을 받지 않는다. 테스트는 `scripts/test-rls.sql` 에서 anon·다른 사용자·주인·관리자 역할로 직접 조회해 확인한다
 - `letters(id, tree_id, ornament_type, nickname, content, is_confession, ip_hash, client_hash, reported, hidden, created_at)` — `client_hash` **추가** (인덱스 `(client_hash, created_at)`)
-  - **인덱스 추가** (마이그레이션 `0008`, S17): `letters_visible_tree_idx` — `letters (tree_id, created_at) where not hidden`. 0시 트리 조회는 모두 "트리 하나 + 숨김 아님"이라(`get_ornaments()`·`get_letters_by_read_key()`·RLS 주인 조회) 숨김·신고 편지를 뺀 부분 인덱스를 따로 두고, 기존 `letters_tree_idx`(0001)는 숨김 포함 조회(관리자 건수)에 남긴다. 행을 바꾸지 않고 재실행 안전(`if not exists`).
+  - **인덱스 추가** (마이그레이션 `0008`, S17): `letters_visible_tree_idx` — `letters (tree_id, created_at) where not hidden`. 0시 장식·열람 링크 조회(`get_ornaments()`·`get_letters_by_read_key()`)는 "트리 하나 + 숨김 아님"이라 숨김·신고 편지를 뺀 부분 인덱스를 따로 두고(주인 화면 RLS 조회는 못 쓸 수 있음, 4.5), 기존 `letters_tree_idx`(0001)는 숨김 포함 조회(관리자 건수)에 남긴다. 행을 바꾸지 않고 재실행 안전(`if not exists`).
 - RPC: `get_ornaments(tree_id)`(본문·고백 여부 제외), `get_stats()`, `report_letter`, `claim_tree`, `admin_*`
 - RPC **추가**: `submit_letter(tree_id, ornament_type, nickname, content, is_confession, ip_hash, client_hash)` — `security definer`, service role만 실행 가능 — 기존 관리자 함수처럼 반드시 `revoke execute ... from public, anon, authenticated` (안 하면 브라우저에서 직접 호출해 작성 제한을 건너뛸 수 있음) 후 `grant execute ... to service_role` (`public`에서 회수하면 service role도 실행 권한을 잃으므로 명시적으로 다시 줘야 함). 트리 존재 확인·작성 제한 확인·INSERT를 한 트랜잭션에서 처리하고, 제한 초과 시 오류 코드를 돌려줌 (API가 `429`로 변환). `is_open = false`인 트리는 트리 없음과 같이 거부 (`0003`에서 반영)
 - RPC **추가 예정** (`0003`, 4.6):

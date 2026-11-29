@@ -772,3 +772,22 @@ begin
 end $$;
 reset role;
 \echo '=== submit_letter 테스트 통과'
+
+-- =========================================================
+-- 0008: 숨김 제외 부분 인덱스 (spec.md 4.5 · 5.3)
+-- =========================================================
+\echo '--- 0008 적용, 다시 적용 (재실행해도 안전)'
+reset role;
+\i supabase/migrations/0008_letters_visible_index.sql
+\i supabase/migrations/0008_letters_visible_index.sql
+do $$ begin
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and tablename = 'letters' and indexname = 'letters_visible_tree_idx'
+      and indexdef like '%WHERE (NOT hidden)%'
+  ) then
+    raise exception 'letters_visible_tree_idx missing or wrong predicate';
+  end if;
+  raise notice 'ok: letters_visible_tree_idx (where not hidden)';
+end $$;
+\echo '=== 0008 테스트 통과'

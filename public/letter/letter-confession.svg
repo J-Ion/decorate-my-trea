@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="540" viewBox="0 0 360 540">
+<title>고백 편지 편지지</title>
+<defs>
+<filter id="lc-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="1.5" numOctaves="2" seed="9" result="n"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.05  0 0 0 0 0.12  0 0 0 0 0.1  1.5 0 0 0 -0.72" result="dk"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 0.95  -1.5 0 0 0 0.78" result="lt"/>
+<feComposite in="dk" in2="SourceGraphic" operator="in" result="dk2"/>
+<feComposite in="lt" in2="SourceGraphic" operator="in" result="lt2"/>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="dk2"/><feMergeNode in="lt2"/></feMerge>
+</filter>
+<filter id="lc-speck" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="3" stitchTiles="stitch" result="n"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.12  0 0 0 0 0.1  1.6 0 0 0 -0.78" result="dk"/>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -1.6 0 0 0 0.82" result="lt"/>
+<feMerge><feMergeNode in="dk"/><feMergeNode in="lt"/></feMerge>
+</filter>
+<filter id="lc-glow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#FFC94D" flood-opacity=".9"/></filter>
+<filter id="lc-lift" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="1" flood-color="#23392F" flood-opacity=".25"/></filter>
+<linearGradient id="lc-pine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#244F43"/><stop offset="1" stop-color="#7A9C8A"/></linearGradient>
+<linearGradient id="lc-treeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F5D50"/><stop offset="1" stop-color="#6E9381"/></linearGradient>
+<linearGradient id="lc-redG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#95114F"/><stop offset="1" stop-color="#C2306E"/></linearGradient>
+<linearGradient id="lc-orgG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E89A00"/><stop offset="1" stop-color="#FFC24A"/></linearGradient>
+<linearGradient id="lc-shade" x1=".33" y1="0" x2=".67" y2="1"><stop offset="0" stop-color="#FFFBF0" stop-opacity=".38"/><stop offset=".45" stop-color="#FFFBF0" stop-opacity="0"/><stop offset="1" stop-color="#46001E" stop-opacity=".18"/></linearGradient>
+<radialGradient id="lc-sealG" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#C2306E"/><stop offset="1" stop-color="#7E0D42"/></radialGradient>
+<linearGradient id="lc-heartG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D8457F"/><stop offset="1" stop-color="#95114F"/></linearGradient>
+<pattern id="lc-stripes" width="64" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<rect width="64" height="10" fill="#FFF4F6"/><rect width="20" height="10" fill="url(#lc-redG)"/><rect x="32" width="20" height="10" fill="url(#lc-orgG)"/></pattern>
+<radialGradient id="lc-paperG" cx=".3" cy=".12" r="1"><stop offset="0" stop-color="#FFFBFC"/><stop offset=".55" stop-color="#FFF3F6"/><stop offset="1" stop-color="#F7DDE6"/></radialGradient>
+</defs>
+<g id="lc-frame">
+<rect width="360" height="540" fill="url(#lc-stripes)"/>
+<rect width="360" height="540" fill="url(#lc-shade)"/>
+<rect width="360" height="540" filter="url(#lc-speck)" opacity=".35"/>
+</g>
+<g id="lc-paper">
+<rect x="22" y="24" width="316" height="496" rx="18" fill="#23392F" opacity=".12"/>
+<rect x="22.75" y="22.75" width="314.5" height="494.5" rx="17.25" fill="url(#lc-paperG)" stroke="#AC145A" stroke-width="1.5"/>
+</g>
+<g id="lc-postmark"><g transform="translate(28 28)" opacity=".85">
+<defs><path id="lc-pmTop" d="M19 55 A36 36 0 0 1 91 55"/><path id="lc-pmBot" d="M11 55 A44 44 0 0 0 99 55"/></defs>
+<g fill="none" stroke="#7A7772">
+<circle cx="55" cy="55" r="48" stroke-width="2"/><circle cx="55" cy="55" r="31" stroke-width="1.2"/>
+<path d="M108 36 q10 -6 20 0 t20 0 t20 0 t20 0" stroke-width="1.6"/>
+<path d="M108 48 q10 -6 20 0 t20 0 t20 0 t20 0" stroke-width="1.6"/>
+<path d="M108 60 q10 -6 20 0 t20 0 t20 0 t20 0" stroke-width="1.6"/>
+<path d="M108 72 q10 -6 20 0 t20 0 t20 0 t20 0" stroke-width="1.6"/>
+</g>
+<text font-size="10.5" letter-spacing="2.2" fill="#7A7772" font-family="Grandiflora One, serif"><textPath href="#lc-pmTop" startOffset="50%" text-anchor="middle">POSTECH TREE</textPath></text>
+<text font-size="10.5" letter-spacing="2.2" fill="#7A7772" font-family="Grandiflora One, serif"><textPath href="#lc-pmBot" startOffset="50%" text-anchor="middle">LOVE OFFICE</textPath></text>
+<path transform="translate(55 52) scale(1.1)" fill="none" stroke="#7A7772" stroke-width="1.3" d="M0 12 C -14 2 -16 -6 -12 -11 C -8 -15 -2 -13 0 -8 C 2 -13 8 -15 12 -11 C 16 -6 14 2 0 12Z"/>
+<text x="55" y="83" font-size="8.5" text-anchor="middle" fill="#7A7772" font-family="Grandiflora One, serif" letter-spacing="1">12 · 25</text>
+</g></g>
+<g id="lc-seal" transform="translate(264.5 151.5) translate(27.0 27.0) rotate(10) translate(-27.0 -27.0) translate(27 27)" filter="url(#lc-lift)">
+<g filter="url(#lc-grain)">
+<path fill="url(#lc-sealG)" d="M0 -24 C 8 -26 12 -20 18 -18 C 25 -15 24 -8 25 -2 C 27 6 22 10 19 16 C 15 23 8 24 0 25 C -8 25 -15 23 -19 17 C -24 11 -26 5 -25 -2 C -25 -9 -23 -15 -17 -19 C -11 -23 -7 -23 0 -24Z"/>
+<circle r="16" fill="none" stroke="#6E0B3A" stroke-width="1.4" opacity=".6"/>
+<path transform="scale(.85)" fill="#F5B21E" opacity=".85" d="M0 12 C -14 2 -16 -6 -12 -11 C -8 -15 -2 -13 0 -8 C 2 -13 8 -15 12 -11 C 16 -6 14 2 0 12Z"/>
+</g></g>
+<g id="lc-stamps"><g transform="translate(214 10) translate(35.0 43.0) rotate(-6) translate(-35.0 -43.0)" filter="url(#lc-lift)">
+<rect x="2" y="2" width="66" height="82" fill="#FFFDF7"/>
+<g filter="url(#lc-grain)">
+<rect x="8" y="8" width="54" height="70" fill="#7A7772"/>
+<g transform="translate(35 46)" fill="url(#lc-treeG)">
+<path d="M0 -24 Q 7 -10 17 -4 Q 9 -4 6 -1 Q 0 -4 -6 -1 Q -9 -4 -17 -4 Q -7 -10 0 -24Z"/>
+<path d="M0 -12 Q 9 2 21 8 Q 12 8 7 11 Q 0 7 -7 11 Q -12 8 -21 8 Q -9 2 0 -12Z"/>
+<path d="M0 0 Q 11 14 25 20 Q 14 20 8 23 Q 0 19 -8 23 Q -14 20 -25 20 Q -11 14 0 0Z"/>
+</g>
+<path transform="translate(35 22) scale(.7)" fill="#F6A700" d="M0,-16 L1.6,-3.2 L6,-6 L3.2,-1.4 L11,0 L3.2,1.4 L6,6 L1.6,3.2 L0,12 L-1.6,3.2 L-6,6 L-3.2,1.4 L-11,0 L-3.2,-1.4 L-6,-6 L-1.6,-3.2 Z"/>
+</g>
+<text x="12" y="19" font-size="7" fill="#FFF8EC" font-family="Grandiflora One, serif">Christmas</text>
+<text x="58" y="74" font-size="9" fill="#F6A700" text-anchor="end" font-family="Grandiflora One, serif">12·25</text>
+<rect x="0" y="0" width="70" height="86" fill="none" stroke="#FFF4F6" stroke-width="5" stroke-dasharray="0 7" stroke-linecap="round"/>
+</g><g transform="translate(282 58) translate(31.0 39.0) rotate(8) translate(-31.0 -39.0)" filter="url(#lc-lift)">
+<rect x="2" y="2" width="58" height="74" fill="#FFFDF7"/>
+<g filter="url(#lc-grain)">
+<rect x="7" y="7" width="48" height="64" fill="#AC145A"/>
+<path transform="translate(31 39) scale(1.2)" fill="#FFF4F6" d="M0 12 C -14 2 -16 -6 -12 -11 C -8 -15 -2 -13 0 -8 C 2 -13 8 -15 12 -11 C 16 -6 14 2 0 12Z"/>
+</g>
+<text x="31" y="17" font-size="6.5" fill="#FFF4F6" text-anchor="middle" font-family="Grandiflora One, serif" letter-spacing=".6">POSTECH</text>
+<text x="31" y="66" font-size="8" fill="#FFF4F6" text-anchor="middle" font-family="Grandiflora One, serif">2026</text>
+<rect x="0" y="0" width="62" height="78" fill="none" stroke="#FFF4F6" stroke-width="5" stroke-dasharray="0 7" stroke-linecap="round"/>
+</g></g>
+<g id="lc-sprig-top" transform="translate(-46 -6) translate(85.0 55.0) rotate(-58) scale(-1 1) translate(-85.0 -55.0)"><g filter="url(#lc-grain)">
+<path d="M8 104 Q 80 70 162 14" stroke="#3E5E45" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<g transform="translate(20 98) rotate(-30)"><ellipse cx="14" cy="0" rx="15" ry="3.4" transform="rotate(-55)" fill="url(#lc-pine)"/><ellipse cx="14" cy="0" rx="15" ry="3.4" transform="rotate(55)" fill="url(#lc-pine)"/></g>
+<g transform="translate(38 89) rotate(-30)"><ellipse cx="15" cy="0" rx="16" ry="3.6" transform="rotate(-50)" fill="url(#lc-pine)"/><ellipse cx="15" cy="0" rx="16" ry="3.6" transform="rotate(50)" fill="url(#lc-pine)"/></g>
+<g transform="translate(56 80) rotate(-30)"><ellipse cx="15" cy="0" rx="16" ry="3.6" transform="rotate(-55)" fill="url(#lc-pine)"/><ellipse cx="15" cy="0" rx="16" ry="3.6" transform="rotate(55)" fill="url(#lc-pine)"/></g>
+<g transform="translate(74 70) rotate(-30)"><ellipse cx="14" cy="0" rx="15" ry="3.5" transform="rotate(-50)" fill="url(#lc-pine)"/><ellipse cx="14" cy="0" rx="15" ry="3.5" transform="rotate(50)" fill="url(#lc-pine)"/></g>
+<g transform="translate(92 60) rotate(-30)"><ellipse cx="13" cy="0" rx="14" ry="3.3" transform="rotate(-55)" fill="url(#lc-pine)"/><ellipse cx="13" cy="0" rx="14" ry="3.3" transform="rotate(55)" fill="url(#lc-pine)"/></g>
+<g transform="translate(110 49) rotate(-30)"><ellipse cx="11" cy="0" rx="12" ry="3" transform="rotate(-50)" fill="url(#lc-pine)"/><ellipse cx="11" cy="0" rx="12" ry="3" transform="rotate(50)" fill="url(#lc-pine)"/></g>
+<g transform="translate(128 38) rotate(-30)"><ellipse cx="9" cy="0" rx="10" ry="2.8" transform="rotate(-55)" fill="url(#lc-pine)"/><ellipse cx="9" cy="0" rx="10" ry="2.8" transform="rotate(55)" fill="url(#lc-pine)"/></g>
+<g transform="translate(140 30) rotate(-30)"><ellipse cx="8" cy="0" rx="9" ry="2.8" transform="rotate(-50)" fill="url(#lc-pine)"/><ellipse cx="8" cy="0" rx="9" ry="2.8" transform="rotate(50)" fill="url(#lc-pine)"/></g>
+<g transform="translate(151 22) rotate(-30)"><ellipse cx="6.5" cy="0" rx="7.5" ry="2.6" transform="rotate(-55)" fill="url(#lc-pine)"/><ellipse cx="6.5" cy="0" rx="7.5" ry="2.6" transform="rotate(55)" fill="url(#lc-pine)"/></g>
+<g transform="translate(160 16) rotate(-30)"><ellipse cx="5" cy="0" rx="6" ry="2.4" transform="rotate(-45)" fill="url(#lc-pine)"/><ellipse cx="5" cy="0" rx="6" ry="2.4" transform="rotate(45)" fill="url(#lc-pine)"/><ellipse cx="5" cy="0" rx="6.5" ry="2.4" fill="url(#lc-pine)"/></g>
+</g></g>
+<g id="lc-sprig-bottom" transform="translate(220 464) translate(85.0 55.0) rotate(-12) scale(-1 1) translate(-85.0 -55.0)"><g filter="url(#lc-grain)">
+<path d="M8 104 Q 80 70 162 14" stroke="#3E5E45" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<g transform="translate(38 89) rotate(-30)"><ellipse cx="15" cy="0" rx="16" ry="3.6" transform="rotate(-50)" fill="url(#lc-pine)"/><ellipse cx="15" cy="0" rx="16" ry="3.6" transform="rotate(50)" fill="url(#lc-pine)"/></g>
+<g transform="translate(56 80) rotate(-30)"><ellipse cx="15" cy="0" rx="16" ry="3.6" transform="rotate(-55)" fill="url(#lc-pine)"/><ellipse cx="15" cy="0" rx="16" ry="3.6" transform="rotate(55)" fill="url(#lc-pine)"/></g>
+<g transform="translate(74 70) rotate(-30)"><ellipse cx="14" cy="0" rx="15" ry="3.5" transform="rotate(-50)" fill="url(#lc-pine)"/><ellipse cx="14" cy="0" rx="15" ry="3.5" transform="rotate(50)" fill="url(#lc-pine)"/></g>
+<g transform="translate(92 60) rotate(-30)"><ellipse cx="13" cy="0" rx="14" ry="3.3" transform="rotate(-55)" fill="url(#lc-pine)"/><ellipse cx="13" cy="0" rx="14" ry="3.3" transform="rotate(55)" fill="url(#lc-pine)"/></g>
+<g transform="translate(110 49) rotate(-30)"><ellipse cx="11" cy="0" rx="12" ry="3" transform="rotate(-50)" fill="url(#lc-pine)"/><ellipse cx="11" cy="0" rx="12" ry="3" transform="rotate(50)" fill="url(#lc-pine)"/></g>
+<g transform="translate(128 38) rotate(-30)"><ellipse cx="9" cy="0" rx="10" ry="2.8" transform="rotate(-55)" fill="url(#lc-pine)"/><ellipse cx="9" cy="0" rx="10" ry="2.8" transform="rotate(55)" fill="url(#lc-pine)"/></g>
+<g transform="translate(140 30) rotate(-30)"><ellipse cx="8" cy="0" rx="9" ry="2.8" transform="rotate(-50)" fill="url(#lc-pine)"/><ellipse cx="8" cy="0" rx="9" ry="2.8" transform="rotate(50)" fill="url(#lc-pine)"/></g>
+<g transform="translate(151 22) rotate(-30)"><ellipse cx="6.5" cy="0" rx="7.5" ry="2.6" transform="rotate(-55)" fill="url(#lc-pine)"/><ellipse cx="6.5" cy="0" rx="7.5" ry="2.6" transform="rotate(55)" fill="url(#lc-pine)"/></g>
+<g transform="translate(160 16) rotate(-30)"><ellipse cx="5" cy="0" rx="6" ry="2.4" transform="rotate(-45)" fill="url(#lc-pine)"/><ellipse cx="5" cy="0" rx="6" ry="2.4" transform="rotate(45)" fill="url(#lc-pine)"/><ellipse cx="5" cy="0" rx="6.5" ry="2.4" fill="url(#lc-pine)"/></g>
+</g></g>
+<g id="lc-sparkles"><path transform="translate(191.0 27.0) scale(1.000)" fill="#F6A700" filter="url(#lc-glow)" d="M0,-12 C1,-3 3,-1 12,0 C3,1 1,3 0,12 C-1,3 -3,1 -12,0 C-3,-1 -1,-3 0,-12Z"/>
+<path transform="translate(41.0 433.0) scale(0.538)" fill="#F6A700" filter="url(#lc-glow)" d="M0,-12 C1,-3 3,-1 12,0 C3,1 1,3 0,12 C-1,3 -3,1 -12,0 C-3,-1 -1,-3 0,-12Z"/>
+<path transform="translate(334.0 514.0) scale(0.615)" fill="#F6A700" filter="url(#lc-glow)" d="M0,-12 C1,-3 3,-1 12,0 C3,1 1,3 0,12 C-1,3 -3,1 -12,0 C-3,-1 -1,-3 0,-12Z"/>
+<path transform="translate(18.0 414.0) rotate(-14) scale(0.714)" fill="url(#lc-heartG)" d="M0 12 C -14 2 -16 -6 -12 -11 C -8 -15 -2 -13 0 -8 C 2 -13 8 -15 12 -11 C 16 -6 14 2 0 12Z"/>
+<path transform="translate(192.0 494.0) rotate(12) scale(0.857)" fill="url(#lc-heartG)" d="M0 12 C -14 2 -16 -6 -12 -11 C -8 -15 -2 -13 0 -8 C 2 -13 8 -15 12 -11 C 16 -6 14 2 0 12Z"/></g>
+<rect id="lc-paper-grain" width="360" height="540" filter="url(#lc-speck)" opacity=".1" pointer-events="none"/>
+</svg>

@@ -69,6 +69,7 @@ export default function TreeView(p: Props) {
   const [open, setOpen] = useState<Letter | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const captureRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [crying, setCrying] = useState(p.egg === "cry");
   useEffect(() => {
     if (!crying) return;
@@ -92,9 +93,16 @@ export default function TreeView(p: Props) {
   // 0시에 요청을 흩는 범위: 편지를 읽을 주인·열람 링크는 짧게, 방문자는 길게 (spec.md 4.5)
   const reveal = useRevealRefresh(p.revealAt, revealed, canRead ? 30_000 : 120_000);
 
+  // 같은 문구를 연달아 띄워도 스크린 리더가 다시 읽게 한 번 비웠다가 넣고, 앞 타이머는 지운다
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
   function say(m: string) {
-    setNotice(m);
-    setTimeout(() => setNotice(null), 2200);
+    clearTimeout(noticeTimer.current);
+    setNotice(null);
+    noticeTimer.current = setTimeout(() => {
+      setNotice(m);
+      noticeTimer.current = setTimeout(() => setNotice(null), 2200);
+    }, 50);
   }
 
   function onOrnament(o: SceneOrnament) {
@@ -108,6 +116,8 @@ export default function TreeView(p: Props) {
   async function report(id: string) {
     const supabase = createClient();
     const { error } = await supabase.rpc("report_letter", { p_letter_id: id });
+    // 숨긴 장식은 새로 고침으로 사라지므로 포커스를 트리 제목으로 옮긴다 (LetterModal 은 신고 뒤엔 되돌리지 않는다)
+    headingRef.current?.focus({ preventScroll: true });
     setOpen(null);
     if (error) return say("신고에 실패했어요");
     say("편지를 숨겼어요");
@@ -133,7 +143,18 @@ export default function TreeView(p: Props) {
     if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     go(page + (dx < 0 ? 1 : -1));
   }
+  // 장식 묶음은 페이지마다 다시 만들어져(key) 그 안의 포커스가 사라진다 → 키보드로 넘겼으면 새 페이지 첫 장식으로
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const refocusAfterPage = useRef(false);
+  useEffect(() => {
+    if (!refocusAfterPage.current) return;
+    refocusAfterPage.current = false;
+    const active = document.activeElement;
+    if (active && active !== document.body && sceneRef.current?.contains(active)) return;
+    sceneRef.current?.querySelector<HTMLElement>(".orn-page button")?.focus({ preventScroll: true });
+  }, [page]);
   function onKeyDown(e: KeyboardEvent) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") refocusAfterPage.current = true;
     if (e.key === "ArrowLeft") go(page - 1);
     else if (e.key === "ArrowRight") go(page + 1);
     else return;
@@ -164,8 +185,8 @@ export default function TreeView(p: Props) {
         )}
 
         <div ref={captureRef} className="flex w-full flex-col items-center rounded-3xl px-2 pb-2 pt-3" style={themeBackground(p.tree.theme)}>
-          <h1 className="font-display text-center text-[26px] leading-tight">
-            {isSpecial && <span className="mr-1">{p.tree.kind === "professor" ? "👨‍🏫" : "✨"}</span>}
+          <h1 ref={headingRef} tabIndex={-1} className="font-display text-center text-[26px] leading-tight outline-none">
+            {isSpecial && <span className="mr-1" aria-hidden>{p.tree.kind === "professor" ? "👨‍🏫" : "✨"}</span>}
             {p.tree.title}
           </h1>
           <p className="mt-1 text-sm opacity-90">
@@ -179,6 +200,7 @@ export default function TreeView(p: Props) {
           {p.tree.description && <p className="mt-1 text-center text-xs opacity-80">{p.tree.description}</p>}
 
           <div
+            ref={sceneRef}
             className={`mt-3 w-full ${picked ? "page-anim" : ""}`}
             style={pages > 1 ? { touchAction: "pan-y", ["--page-dir" as string]: picked?.dir ?? 1 } : undefined}
             onTouchStart={pages > 1 ? onTouchStart : undefined}
@@ -201,12 +223,12 @@ export default function TreeView(p: Props) {
 
         {pages > 1 && (
           <nav aria-label="트리 넘기기" className="mt-2 flex items-center gap-2 text-sm">
-            <button type="button" className="btn btn-ghost !px-3 !py-1 text-xs" disabled={page === 0} onClick={() => go(0)}>처음</button>
-            <button type="button" className="btn btn-ghost !px-3 !py-1" disabled={page === 0} onClick={() => go(page - 1)} aria-label="이전 트리">◀</button>
+            <button type="button" className="btn btn-ghost min-h-11 min-w-11 !px-3 !py-1 text-xs" disabled={page === 0} onClick={() => go(0)} aria-label="처음 트리">처음</button>
+            <button type="button" className="btn btn-ghost min-h-11 min-w-11 !px-3 !py-1" disabled={page === 0} onClick={() => go(page - 1)} aria-label="이전 트리">◀</button>
             <span className="min-w-14 text-center tabular-nums" aria-hidden>{page + 1} / {pages}</span>
             <span className="sr-only" role="status">트리 {pages}개 중 {page + 1}번째 트리</span>
-            <button type="button" className="btn btn-ghost !px-3 !py-1" disabled={page === pages - 1} onClick={() => go(page + 1)} aria-label="다음 트리">▶</button>
-            <button type="button" className="btn btn-ghost !px-3 !py-1 text-xs" disabled={page === pages - 1} onClick={() => go(pages - 1)}>최신</button>
+            <button type="button" className="btn btn-ghost min-h-11 min-w-11 !px-3 !py-1" disabled={page === pages - 1} onClick={() => go(page + 1)} aria-label="다음 트리">▶</button>
+            <button type="button" className="btn btn-ghost min-h-11 min-w-11 !px-3 !py-1 text-xs" disabled={page === pages - 1} onClick={() => go(pages - 1)} aria-label="최신 트리">최신</button>
           </nav>
         )}
 
@@ -225,8 +247,10 @@ export default function TreeView(p: Props) {
           </div>
         )}
 
+        {/* 스크린 리더용 알림 영역은 항상 붙여 둔다 (조건부로 붙는 영역은 읽지 않는 경우가 있다, spec.md 4.2 접근성) */}
+        <p className="sr-only" role="status">{notice ?? ""}</p>
         {notice && (
-          <div className="pop-in fixed inset-x-0 bottom-24 z-40 mx-auto w-max max-w-[90%] rounded-full bg-black/75 px-4 py-2 text-sm text-white">
+          <div aria-hidden className="pop-in fixed inset-x-0 bottom-24 z-40 mx-auto w-max max-w-[90%] rounded-full bg-black/75 px-4 py-2 text-sm text-white">
             {notice}
           </div>
         )}

@@ -36,7 +36,7 @@ export default function TreeForm({ mode, initialName, currentTitle, season }: {
         <input
           id="owner_name" name="owner_name" required maxLength={MAX_NAME} value={name}
           onChange={(e) => setName(e.target.value)} placeholder="예: 포닉스" aria-describedby="owner_name-help"
-          className="min-h-13 rounded-xl border border-slate-200 bg-white px-3.5 text-base text-slate-900 outline-none focus:border-[#c8102e]"
+          className="min-h-13 rounded-xl border border-slate-200 bg-white px-3.5 text-base text-slate-900 focus:border-[#c8102e]"
         />
         <div id="owner_name-help" className="flex justify-between text-xs opacity-80">
           <span>친구들에게 보이는 이름이에요</span>

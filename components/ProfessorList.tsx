@@ -59,7 +59,7 @@ export default function ProfessorList({ professors, isLoggedIn }: { professors: 
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5c5c5c" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input
             id="prof-q" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder="예: 김OO, 컴퓨터공학과" className="min-w-0 flex-1 bg-transparent text-base outline-none"
+            placeholder="예: 김OO, 컴퓨터공학과" className="min-w-0 flex-1 bg-transparent text-base"
           />
         </div>
       </div>

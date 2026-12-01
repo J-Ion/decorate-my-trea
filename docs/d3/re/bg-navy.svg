@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="bg-navy" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 300 370">
+  <defs>
+    <linearGradient id="_무제_그라디언트_2" data-name="무제 그라디언트 2" x1="150" y1="-.5" x2="150" y2="370.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0d1831"/>
+      <stop offset="1" stop-color="#18294a"/>
+    </linearGradient>
+  </defs>
+  <rect id="bg-navy-rect" x="0" y="0" width="300" height="370" fill="url(#_무제_그라디언트_2)"/>
+</svg>

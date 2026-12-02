@@ -13,8 +13,10 @@ function sharedCache<T>(key: string, ttlMs: number, load: () => Promise<T>): Pro
   const hit = shared.get(key);
   if (hit && Date.now() - hit.at < ttlMs) return hit.value as Promise<T>;
   const value = load();
-  shared.set(key, { at: Date.now(), value });
-  value.catch(() => shared.delete(key));
+  const entry = { at: Date.now(), value };
+  shared.set(key, entry);
+  // TTL이 지나 새 항목이 들어간 뒤 옛 조회가 실패해도 새 항목은 지우지 않는다
+  value.catch(() => { if (shared.get(key) === entry) shared.delete(key); });
   return value;
 }
 const STATS_TTL_MS = 60_000;
@@ -147,7 +149,7 @@ export const getUser = cache(async (): Promise<User | null> => {
   return data.user;
 });
 
-export async function getProfile() {
+export const getProfile = cache(async () => {
   // 데모 로그인은 관리자 화면까지 보이도록 관리자로 취급한다 (저장은 되지 않음, spec.md 4.2)
   if (!isConfigured) return (await readDemoSession()) ? { id: DEMO_USER_ID, display_name: null, is_admin: true } : null;
   const user = await getUser();
@@ -156,7 +158,7 @@ export async function getProfile() {
   const { data, error } = await supabase.from("profiles").select("id, display_name, is_admin").eq("id", user.id).maybeSingle();
   if (error) throw error; // 조용히 null 로 삼키면 관리자·주인 판정이 뒤집힌다
   return data as { id: string; display_name: string | null; is_admin: boolean } | null;
-}
+});
 
 export const getTreeBySlug = cache(async (slug: string): Promise<Tree | null> => {
   if (!isConfigured) {
@@ -192,13 +194,6 @@ export async function getMyTree(userId: string): Promise<Tree | null> {
   return data as Tree | null;
 }
 
-export async function getOwnedSpecialTrees(userId: string): Promise<Tree[]> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("trees").select(TREE_COLUMNS).eq("owner_id", userId).neq("kind", "user");
-  return (data ?? []) as Tree[];
-}
-
 export async function getOrnaments(treeId: string): Promise<OrnamentRow[]> {
   if (!isConfigured) {
     demoRevealFailure();
@@ -208,6 +203,15 @@ export async function getOrnaments(treeId: string): Promise<OrnamentRow[]> {
   const { data, error } = await supabase.rpc("get_ornaments", { p_tree_id: treeId });
   if (error) throw error; // 장식이 0개인 트리와 조회 실패를 구분한다 (spec.md 2.3)
   return (data ?? []) as OrnamentRow[];
+}
+
+/** 장식(편지) 개수만. 홈 "받은 편지 N개"처럼 목록이 필요 없는 화면용 (0010 get_ornament_count) */
+export async function getOrnamentCount(treeId: string): Promise<number> {
+  if (!isConfigured) return demoOrnaments(treeId).length;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_ornament_count", { p_tree_id: treeId });
+  if (error) throw error;
+  return Number(data ?? 0);
 }
 
 export async function getStats(): Promise<Stats> {
@@ -223,7 +227,10 @@ export async function getStats(): Promise<Stats> {
       confession_count: Number(row.confession_count ?? 0),
       today_count: Number(row.today_count ?? 0),
     };
-  }).catch(() => ({ tree_count: 0, letter_count: 0, confession_count: 0, today_count: 0 }));
+  }).catch((error) => {
+    console.error("[data] getStats", errorInfo(error));
+    return { tree_count: 0, letter_count: 0, confession_count: 0, today_count: 0 };
+  });
 }
 
 // 데모 모드 전용 (C12, spec.md 1.1·4.5): DEMO_REVEAL_FAILURES=N이면 공개 시각 이후 트리 페이지 요청
@@ -236,14 +243,6 @@ function demoRevealFailure() {
   throw new Error(`데모: 공개 직후 서버 오류 흉내 ${demoRevealFailures}/${limit} (DEMO_REVEAL_FAILURES)`);
 }
 
-export async function getSpecialTrees(): Promise<Tree[]> {
-  if (!isConfigured) return DEMO_TREES.filter((t) => t.kind !== "user");
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("trees").select(TREE_COLUMNS).neq("kind", "user").order("created_at", { ascending: true });
-  return (data ?? []) as Tree[];
-}
-
 export async function getRevealAt(): Promise<Date> {
   if (!isConfigured) return REVEAL_AT;
   // 화면 표시용 공개 시각. 모든 페이지가 매번 읽으므로 최대 60초 공유 캐시 (권한 판단은 DB is_revealed())
@@ -251,12 +250,38 @@ export async function getRevealAt(): Promise<Date> {
     const { data, error } = await createPublicClient().from("app_config").select("reveal_at").maybeSingle();
     if (error) throw error;
     return data?.reveal_at ? new Date(data.reveal_at) : REVEAL_AT;
-  }).catch(() => REVEAL_AT);
+  }).catch((error) => {
+    console.error("[data] getRevealAt", errorInfo(error));
+    return REVEAL_AT;
+  });
+}
+
+/**
+ * DB 기준 공개 여부 (is_revealed()). 화면의 "공개됨"을 서버 시계·캐시된 reveal_at 대신 RLS와 같은 기준으로 맞춘다.
+ * 데모 모드나 조회 실패면 null → 호출한 쪽이 시계로 판단한다 (본문 권한은 어차피 DB가 강제).
+ */
+export async function getIsRevealed(): Promise<boolean | null> {
+  if (!isConfigured) return null;
+  const { data, error } = await createPublicClient().rpc("is_revealed");
+  if (error) {
+    console.error("[data] is_revealed", errorInfo(error));
+    return null;
+  }
+  return typeof data === "boolean" ? data : null;
+}
+
+/** 로그용: 오류 원인만 남긴다 (편지 본문·IP 같은 값은 넣지 않는다. details 는 제약 위반 때 행 전체가 담겨서 뺀다) */
+export function errorInfo(error: unknown) {
+  if (error && typeof error === "object") {
+    const e = error as { code?: unknown; message?: unknown; hint?: unknown };
+    return { code: e.code, message: e.message, hint: e.hint };
+  }
+  return { message: String(error) };
 }
 
 export type LetterRow = OrnamentRow & { content: string; is_confession: boolean };
 
-/** 편지 본문 — RLS 가 "주인 + 공개 이후" 만 허용하므로 그 외에는 빈 배열 */
+/** 편지 본문 — RLS 가 "주인 + 공개 이후" 만 허용하므로 그 외에는 빈 배열. 조회 실패는 throw */
 export async function getLetters(treeId: string): Promise<LetterRow[]> {
   // 데모 모드: 가짜 본문을 돌려준다 (DB 가 없으므로 RLS 와 무관, 실서버에서는 이 줄을 타지 않는다).
   // 세 번째 편지만 고백 편지 — "💘 고백 편지" 라벨 확인용.
@@ -266,11 +291,17 @@ export async function getLetters(treeId: string): Promise<LetterRow[]> {
     }));
   }
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("letters")
     .select("id, ornament_type, nickname, content, is_confession, created_at")
     .eq("tree_id", treeId)
     .order("created_at", { ascending: true });
+  // 실패를 빈 배열로 삼키면 0시에 "편지 오픈"인데 장식을 눌러도 아무것도 열리지 않는다.
+  // throw 해서 app/error.tsx 의 공개 재시도(C12)로 넘긴다 (spec.md 2.3)
+  if (error) {
+    console.error("[data] getLetters", errorInfo(error));
+    throw error;
+  }
   return (data ?? []) as LetterRow[];
 }
 

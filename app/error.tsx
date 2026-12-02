@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition } from "react";
+import { startTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useRevealErrorRecovery } from "@/components/useRevealRefresh";
 
 // 조회 함수가 throw할 때 (DB·네트워크 오류). "없는 트리"는 not-found.tsx — spec.md 2.3 오류 계약, 5.1
-export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const router = useRouter();
+  // 서버 오류는 digest 만 온다 — Vercel 함수 로그의 같은 digest 로 원인을 찾는다
+  useEffect(() => {
+    console.error("[error.tsx]", { digest: error.digest, message: error.message });
+  }, [error]);
   // 12/25 0시 공개 새로 고침 중에 난 오류면 "꺼내는 중"을 보여 주며 저절로 다시 시도 (spec.md 4.5, C12)
   const reveal = useRevealErrorRecovery(reset);
   // reset()만 하면 서버에서 다시 받지 않으므로 router.refresh()와 함께 (Next.js 권장)

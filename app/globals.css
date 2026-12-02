@@ -90,8 +90,15 @@ body {
    한 장이 0.5초 또렷이 보이고 0.25초 동안 다음 장과 겹쳐 바뀐다. */
 @keyframes bulbs-rainbow-k { 0%,17%,100% { opacity: 1; } 25%,92% { opacity: 0; } }
 .bulbs-rainbow { animation: bulbs-rainbow-k 3s linear infinite; }
-@keyframes bulb-chase-k { 0%,100% { opacity: .25; } 15% { opacity: 1; color: #fff6b0; } }
+/* 체이스: 전구는 opacity 만 움직이고, 밝은 노란빛은 위에 겹친 복사본(::after)의 opacity 로 낸다
+   (color 를 애니메이션하면 매 프레임 다시 칠한다 — spec.md 4.2 성능 규칙) */
+@keyframes bulb-chase-k { 0%,100% { opacity: .25; } 15% { opacity: 1; } }
+@keyframes bulb-chase-glow-k { 0%,30%,100% { opacity: 0; } 15% { opacity: 1; } }
 .bulb-chase { animation: bulb-chase-k 1.1s linear infinite; }
+.bulb-chase::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; background: #fff6b0; opacity: 0;
+  animation: bulb-chase-glow-k 1.1s linear infinite; animation-delay: inherit;
+}
 
 /* 별 탭 */
 @keyframes star-burst-k {
@@ -111,6 +118,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ornament-sway, .bulb-on, .bulbs-rainbow, .bulb-chase, .cry, .shake, .ponix-hop, .pop-in, .float-heart { animation: none; }
   .bulb-chase { opacity: 1; }
+  .bulb-chase::after { animation: none; opacity: 0; }
   .twinkle-glow { animation: none; opacity: .5; }
   .star-burst { animation: star-glow-k .55s ease-out; }
   .sleigh, .float-heart { display: none; }

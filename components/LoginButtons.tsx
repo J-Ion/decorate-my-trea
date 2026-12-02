@@ -29,18 +29,36 @@ function RealLoginButtons({ next, enableEmail }: { next: string; enableEmail: bo
   const [loading, setLoading] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const redirectTo = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
   async function oauth(provider: "kakao" | "google") {
     setLoading(provider);
-    const supabase = createClient();
-    await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: redirectTo() } });
+    setError(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: redirectTo() } });
+      if (!error) return; // 로그인 화면으로 이동하는 중
+      console.error("[login] signInWithOAuth", { provider, code: error.code, message: error.message });
+    } catch (e) {
+      console.error("[login] signInWithOAuth", { provider, message: e instanceof Error ? e.message : String(e) });
+    }
+    // 실패하면 버튼이 "이동하는 중…"에 멈추지 않게 풀고 안내한다
+    setLoading(null);
+    setError("로그인 화면을 열지 못했어요. 잠시 후 다시 눌러 주세요.");
   }
 
   async function magic() {
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
-    if (!error) setSent(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
+      if (!error) return setSent(true);
+      console.error("[login] signInWithOtp", { code: error.code, message: error.message });
+    } catch (e) {
+      console.error("[login] signInWithOtp", { message: e instanceof Error ? e.message : String(e) });
+    }
+    setError("메일을 보내지 못했어요. 주소를 확인하고 다시 시도해 주세요.");
   }
 
   return (
@@ -63,6 +81,7 @@ function RealLoginButtons({ next, enableEmail }: { next: string; enableEmail: bo
           )}
         </div>
       )}
+      {error && <p role="alert" className="text-sm font-bold text-red-200">{error}</p>}
     </div>
   );
 }

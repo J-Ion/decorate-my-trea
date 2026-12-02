@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // maximumScale 은 두지 않는다: 핀치 확대를 막으면 저시력 사용자가 글자를 키울 수 없다 (WCAG 1.4.4)
   themeColor: "#0f2a44",
 };
 

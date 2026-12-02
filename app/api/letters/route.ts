@@ -16,11 +16,13 @@ const LIMIT_MESSAGES: Record<string, string> = {
   rate_client_minute: "루돌프가 숨 고르는 중이에요. 잠시 후 다시 시도해주세요.",
   rate_client_tree_day: "이 트리에는 오늘 충분히 마음을 전했어요! 내일 또 와주세요.",
   rate_ip_minute: "지금 편지가 많이 몰렸어요. 잠시 후 다시 시도해주세요.",
+  rate_ip_tree_day: "이 트리에는 오늘 충분히 마음을 전했어요! 내일 또 와주세요.",
+  tree_full: "이 트리는 장식이 가득 찼어요! 마음만 전해 주세요 🎄",
 };
 
 /** IP·브라우저 ID 는 솔트 해시로만 저장한다 (spec.md 4.1) */
-function hash(value: string) {
-  return createHash("sha256").update(`${process.env.IP_HASH_SALT ?? ""}:${value}`).digest("hex");
+function hash(salt: string, value: string) {
+  return createHash("sha256").update(`${salt}:${value}`).digest("hex");
 }
 
 /** anon_id 쿠키를 함께 실어 보낸다 — 없던 브라우저면 이 응답에서 발급된다 (httpOnly) */
@@ -41,7 +43,10 @@ function reply(body: Record<string, unknown>, status: number, anonId?: string) {
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    const parsed: unknown = await req.json();
+    // JSON 이어도 객체가 아니면(null · 배열 · 숫자) 400 — body.treeId 에서 TypeError(500)가 나지 않게
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
+    body = parsed as Record<string, unknown>;
   } catch {
     return reply({ error: "잘못된 요청이에요." }, 400);
   }
@@ -66,6 +71,11 @@ export async function POST(req: NextRequest) {
 
   if (!isConfigured) return NextResponse.json({ ok: true, demo: true });
 
+  // 솔트가 없으면 해시만으로 IP 를 되짚을 수 있고, 나중에 솔트를 넣는 순간 작성 제한 기록이 끊긴다.
+  // 편지 쓰기를 막지는 않되(오픈 중 장애 방지) 배포 설정 누락이 로그에 매번 남게 한다.
+  const salt = process.env.IP_HASH_SALT ?? "";
+  if (!salt) console.error("[letters] IP_HASH_SALT 가 설정되지 않음 — Vercel 환경변수를 확인하세요");
+
   // 브라우저 ID (httpOnly 쿠키). 쿠키를 지우면 새로 발급되지만, 그 경우는 IP 제한이 막는다 (spec.md 4.4)
   const sent = req.cookies.get(ANON_COOKIE)?.value ?? "";
   const anonId = UUID.test(sent) ? sent : randomUUID();
@@ -73,7 +83,14 @@ export async function POST(req: NextRequest) {
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
 
-  const admin = createAdminClient();
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch (e) {
+    // SUPABASE_SERVICE_ROLE_KEY 누락 등 배포 설정 문제 — DB 오류와 구분되게 남긴다
+    console.error("[letters] createAdminClient", e instanceof Error ? e.message : String(e));
+    return reply({ error: "편지를 달지 못했어요. 잠시 후 다시 시도해주세요." }, 503, anonId);
+  }
 
   // 검증 → 해시 → submit_letter() 1회 (트리 확인·작성 제한·저장을 DB 한 트랜잭션에서)
   const { data, error } = await admin.rpc("submit_letter", {
@@ -82,11 +99,15 @@ export async function POST(req: NextRequest) {
     p_nickname: nickname,
     p_content: content,
     p_is_confession: isConfession,
-    p_ip_hash: hash(ip),
-    p_client_hash: hash(anonId),
+    p_ip_hash: hash(salt, ip),
+    p_client_hash: hash(salt, anonId),
   });
 
-  if (error) return reply({ error: "편지를 달지 못했어요. 다시 시도해주세요." }, 500, anonId);
+  if (error) {
+    // details 는 남기지 않는다: 제약 위반이면 행 전체(닉네임·편지 본문·ip_hash)가 담긴다
+    console.error("[letters] submit_letter", { code: error.code, message: error.message, hint: error.hint });
+    return reply({ error: "편지를 달지 못했어요. 다시 시도해주세요." }, 500, anonId);
+  }
 
   const result = (data ?? {}) as { ok?: boolean; error?: string };
   if (result.ok !== true) {
@@ -95,6 +116,7 @@ export async function POST(req: NextRequest) {
     const limited = LIMIT_MESSAGES[reason];
     if (limited) return reply({ error: limited }, 429, anonId);
     // invalid_content · invalid_ornament 등 — API 검증을 통과했는데 DB 가 거부한 경우
+    console.error("[letters] submit_letter rejected", { reason });
     return reply({ error: "편지를 달지 못했어요. 다시 시도해주세요." }, 400, anonId);
   }
 

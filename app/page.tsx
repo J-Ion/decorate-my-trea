@@ -3,7 +3,7 @@ import Countdown from "@/components/Countdown";
 import Snow from "@/components/Snow";
 import ShareLinkButtons from "@/components/ShareLinkButtons";
 import TreeScene from "@/components/TreeScene";
-import { demoMode, getMyTree, getOrnaments, getRevealAt, getStats, getUser } from "@/lib/data";
+import { demoMode, getMyTree, errorInfo, getOrnamentCount, getRevealAt, getStats, getUser } from "@/lib/data";
 import { SITE_URL } from "@/lib/constants";
 import { TOTAL_BULBS, getSeason, parseForcedDday } from "@/lib/season";
 
@@ -26,7 +26,8 @@ async function getHomeTreeState(
   if (!userId) return { tree: null, failed: false };
   try {
     return { tree: await getMyTree(userId), failed: false };
-  } catch {
+  } catch (error) {
+    console.error("[home] getMyTree", errorInfo(error));
     return { tree: null, failed: true };
   }
 }
@@ -36,11 +37,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const [user, stats, revealAt] = await Promise.all([getUser(), getStats(), getRevealAt()]);
   const season = getSeason(Date.now(), revealAt, parseForcedDday(dday, demoMode || process.env.NODE_ENV !== "production"));
   const { tree: myTree, failed: treeLoadFailed } = await getHomeTreeState(user?.id);
-  // 받은 편지 수: 장식 개수로 센다 (spec.md 2.3). 많아지면 서버가 getLetterCount로 바꾼다
+  // 받은 편지 수: 목록을 받지 않고 개수만 센다 (0010 get_ornament_count, spec.md 2.3)
   // 홈은 로그인한 모든 방문자가 보는 화면이라 이 조회도 실패를 삼킨다 — 숫자가 틀려도 홈은 뜬다 (spec.md 2.3)
   let letterCount = 0;
   if (myTree) {
-    try { letterCount = (await getOrnaments(myTree.id)).length; } catch { letterCount = 0; }
+    try { letterCount = await getOrnamentCount(myTree.id); } catch (error) {
+      console.error("[home] getOrnamentCount", errorInfo(error));
+      letterCount = 0;
+    }
   }
 
   return (

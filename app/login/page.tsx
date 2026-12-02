@@ -4,12 +4,13 @@ import InAppNotice from "@/components/InAppNotice";
 import LoginButtons from "@/components/LoginButtons";
 import Snow from "@/components/Snow";
 import { demoMode, getUser } from "@/lib/data";
+import { safeNext as toSafeNext } from "@/lib/safe-next";
 
 export const dynamic = "force-dynamic";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams;
-  const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : "/me";
+  const safeNext = toSafeNext(next);
   if (await getUser()) redirect(safeNext);
 
   return (

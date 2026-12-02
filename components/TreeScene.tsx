@@ -1,6 +1,6 @@
 "use client";
-import { useRef, useState } from "react";
-import { findOrnament, isTreeColor, THEMES, TREE_COLORS, type ThemeId } from "@/lib/constants";
+import { useEffect, useRef, useState } from "react";
+import { findOrnament, isTreeColor, themeOf, THEMES, TREE_COLORS } from "@/lib/constants";
 import { TOTAL_BULBS } from "@/lib/season";
 
 export type SceneOrnament = {
@@ -70,8 +70,15 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
   const [toast, setToast] = useState<string | null>(null);
   const starTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chaseTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // 화면을 떠나면 남은 타이머를 정리한다 (언마운트 뒤 setState 방지)
+  useEffect(() => () => {
+    if (starTimer.current) clearTimeout(starTimer.current);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    chaseTimers.current.forEach(clearTimeout);
+  }, []);
 
-  const th = THEMES[(ponixRed ? "postech" : theme) as ThemeId] ?? THEMES.classic;
+  const th = ponixRed ? THEMES.postech : themeOf(theme);
   // 포닉스 이스터에그(빨간 트리) 중에는 그 색이 우선
   const treeFill = !ponixRed && isTreeColor(treeColor) ? TREE_COLORS[treeColor].tree : th.tree;
   const p = season.progress;
@@ -101,8 +108,8 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
       setChase(true);
       setSleigh(true);
       flash("🎅 호호호! 산타가 불을 켜고 지나갔어요");
-      setTimeout(() => setChase(false), 4500);
-      setTimeout(() => setSleigh(false), 4600);
+      chaseTimers.current.forEach(clearTimeout);
+      chaseTimers.current = [setTimeout(() => setChase(false), 4500), setTimeout(() => setSleigh(false), 4600)];
     }
   }
 
@@ -277,6 +284,6 @@ function Ponix() {
 }
 
 export function themeBackground(theme: string) {
-  const th = THEMES[theme as ThemeId] ?? THEMES.classic;
+  const th = themeOf(theme);
   return { background: th.bg, color: th.text };
 }

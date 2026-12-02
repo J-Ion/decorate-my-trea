@@ -95,6 +95,7 @@ export default function TreeView(p: Props) {
 
   // 같은 문구를 연달아 띄워도 스크린 리더가 다시 읽게 한 번 비웠다가 넣고, 앞 타이머는 지운다
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const lastLetterRefresh = useRef(0);
   useEffect(() => () => clearTimeout(noticeTimer.current), []);
   function say(m: string) {
     clearTimeout(noticeTimer.current);
@@ -110,7 +111,14 @@ export default function TreeView(p: Props) {
     if (!revealed) return say(`🔒 편지는 크리스마스에 열려요! (D-${p.season.daysLeft})`);
     if (!canRead) return say("🤫 편지는 트리 주인만 읽을 수 있어요");
     const l = letterMap.get(o.id);
-    if (l) setOpen(l);
+    if (l) return setOpen(l);
+    // 공개 화면인데 이 장식의 편지가 없다: 편지 조회가 장식보다 늦었거나 잠깐 실패한 경우.
+    // 조용히 무시하면 "편지가 사라졌다"로 보이므로 안내하고 다시 받아 온다 (5초에 한 번까지)
+    say("🎁 편지를 꺼내는 중이에요. 조금만 기다려 주세요");
+    if (Date.now() - lastLetterRefresh.current > 5_000) {
+      lastLetterRefresh.current = Date.now();
+      router.refresh();
+    }
   }
 
   async function report(id: string) {

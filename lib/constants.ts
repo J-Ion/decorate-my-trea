@@ -1,5 +1,8 @@
 // 공개 시각 (UI 표시용). 실제 열람 권한은 DB 의 app_config.reveal_at 으로 서버에서 강제된다.
-export const REVEAL_AT = new Date(process.env.NEXT_PUBLIC_REVEAL_AT ?? "2026-12-25T00:00:00+09:00");
+const DEFAULT_REVEAL_AT = "2026-12-25T00:00:00+09:00";
+// 잘못된 형식이면 Invalid Date 로 D-day·카운트다운이 NaN 이 되므로 기본값으로 되돌린다
+const revealAtEnv = new Date(process.env.NEXT_PUBLIC_REVEAL_AT || DEFAULT_REVEAL_AT);
+export const REVEAL_AT = Number.isNaN(revealAtEnv.getTime()) ? new Date(DEFAULT_REVEAL_AT) : revealAtEnv;
 
 export const SITE_NAME = "포스텍 트리";
 // 공유 링크·OG 기준 주소. 환경변수가 없으면 Vercel 배포 주소를 쓴다 (QA용 데모 배포에서 공유 링크가 localhost가 되지 않도록, spec.md 1.1).
@@ -105,6 +108,11 @@ export const THEMES: Record<ThemeId, { name: string; bg: string; tree: [string, 
   postech: { name: "포스텍 레드", bg: "linear-gradient(#5a0f1f, #a01d32)", tree: ["#c8102e", "#d93a52", "#e9667a"], text: "#fff" },
   chalkboard: { name: "칠판 (교수님)", bg: "linear-gradient(#20372b, #2f4d3c)", tree: ["#e9efe9", "#f3f6f3", "#ffffff"], text: "#f3f6f3" },
 };
+
+/** 저장된 theme 값 → 테마. 모르는 id(prototype 키 "constructor" 포함)는 classic (isTreeColor 와 같은 이유로 hasOwnProperty) */
+export function themeOf(id: string | null | undefined) {
+  return id && Object.prototype.hasOwnProperty.call(THEMES, id) ? THEMES[id as ThemeId] : THEMES.classic;
+}
 
 // 일반 트리가 고를 수 있는 배경 테마 (칠판은 교수님 전용, spec.md 4.7)
 export const USER_THEME_IDS: ThemeId[] = ["classic", "snow", "pink", "night", "postech"];

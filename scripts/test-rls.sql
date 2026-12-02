@@ -843,3 +843,140 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'ok: anon cannot create special tree'; end $$;
 reset role;
 \echo '=== 0009 권한 테스트 통과'
+
+-- =========================================================
+-- 0010: 리뷰 후속 — 쓰기 상한 · 닫힌 트리 장식 · 초대 코드 회수 · 테마 제약
+-- =========================================================
+\echo '--- 0010 적용, 다시 적용 (재실행해도 안전)'
+reset role;
+update public.trees set claim_code = 'old-invite' where id = '10000000-0000-0000-0000-000000000002';
+\i supabase/migrations/0010_review_hardening.sql
+\i supabase/migrations/0010_review_hardening.sql
+do $$ begin
+  if not exists (select 1 from public.trees where claim_code = 'old-invite') then raise exception 'claim codes should be kept'; end if;
+  raise notice 'ok: 초대 코드 값은 그대로';
+end $$;
+
+\echo '--- 0010: 허락 대기 트리의 장식은 주인·관리자만'
+-- 앞 테스트에서 열어 둔 김 교수님 트리를 다시 허락 대기로
+update public.trees set is_open = false where id = '10000000-0000-0000-0000-000000000002';
+insert into public.letters (tree_id, ornament_type, nickname, content) values
+ ('10000000-0000-0000-0000-000000000002', 'thanks', '닫힌트리닉', '감사합니다');
+set role anon;
+do $$ begin
+  if exists (select 1 from public.get_ornaments('10000000-0000-0000-0000-000000000002')) then
+    raise exception 'anon SHOULD NOT see ornaments of closed tree';
+  end if;
+  if public.get_ornament_count('10000000-0000-0000-0000-000000000002') <> 0 then
+    raise exception 'anon SHOULD NOT count ornaments of closed tree';
+  end if;
+  if public.get_ornament_count('10000000-0000-0000-0000-000000000001') < 1 then
+    raise exception 'anon should count ornaments of open tree';
+  end if;
+  raise notice 'ok: anon 은 닫힌 트리 장식 0개, 열린 트리는 셈';
+end $$;
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin
+  if exists (select 1 from public.get_ornaments('10000000-0000-0000-0000-000000000002')) then
+    raise exception 'other user SHOULD NOT see ornaments of closed tree';
+  end if;
+  raise notice 'ok: 다른 사용자도 닫힌 트리 장식 0개';
+end $$;
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if not exists (select 1 from public.get_ornaments('10000000-0000-0000-0000-000000000002')) then
+    raise exception 'owner/admin should see ornaments of closed tree';
+  end if;
+  raise notice 'ok: 주인(관리자)은 닫힌 트리 장식을 봄';
+end $$;
+reset role; set role anon;
+do $$ begin
+  perform public.can_view_tree('10000000-0000-0000-0000-000000000001');
+  raise exception 'SHOULD NOT CALL can_view_tree';
+exception when insufficient_privilege then raise notice 'ok: can_view_tree 는 직접 호출 불가'; end $$;
+
+\echo '--- 0010: 초대 코드 RPC 는 로그인 사용자도 실행 불가'
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin
+  perform public.claim_tree('old-invite');
+  raise exception 'SHOULD NOT CALL claim_tree';
+exception when insufficient_privilege then raise notice 'ok: claim_tree 실행 불가'; end $$;
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  perform public.admin_set_claim_code('10000000-0000-0000-0000-000000000002', 'x');
+  raise exception 'SHOULD NOT CALL admin_set_claim_code';
+exception when insufficient_privilege then raise notice 'ok: admin_set_claim_code 실행 불가 (관리자도)'; end $$;
+
+\echo '--- 0010: 모르는 theme · tree_color 는 저장되지 않음'
+do $$ begin
+  update public.trees set theme = 'constructor' where id = '10000000-0000-0000-0000-000000000001';
+  raise exception 'SHOULD REJECT unknown theme';
+exception when check_violation then raise notice 'ok: 모르는 theme 거부'; end $$;
+do $$ begin
+  update public.trees set tree_color = 'toString' where id = '10000000-0000-0000-0000-000000000001';
+  raise exception 'SHOULD REJECT unknown tree_color';
+exception when check_violation then raise notice 'ok: 모르는 tree_color 거부'; end $$;
+do $$ begin
+  update public.trees set tree_color = 'gold', theme = 'snow' where id = '10000000-0000-0000-0000-000000000001';
+  update public.trees set tree_color = null where id = '10000000-0000-0000-0000-000000000001';
+  raise notice 'ok: 아는 id 와 null 은 저장';
+end $$;
+
+\echo '--- 0010: get_stats 트리 수는 열린 트리만'
+reset role;
+do $$ declare v bigint; begin
+  select tree_count into v from public.get_stats();
+  if v <> (select count(*) from public.trees where is_open) then raise exception 'tree_count should count open trees only: %', v; end if;
+  raise notice 'ok: tree_count = 열린 트리 % 개', v;
+end $$;
+
+\echo '--- 0010: admin_list_special_trees 편지 수는 숨김 제외'
+insert into public.letters (tree_id, ornament_type, nickname, content, hidden, reported) values
+ ('10000000-0000-0000-0000-000000000002', 'thanks', '신고됨', '숨김 편지', true, true);
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ declare v bigint; begin
+  select letter_count into v from public.admin_list_special_trees() where id = '10000000-0000-0000-0000-000000000002';
+  if v <> (select count(*) from public.letters where tree_id = '10000000-0000-0000-0000-000000000002' and not hidden) then
+    raise exception 'letter_count should exclude hidden: %', v;
+  end if;
+  raise notice 'ok: 숨김 편지 제외 (%)', v;
+end $$;
+
+\echo '--- 0010: submit_letter 새 제한'
+reset role;
+insert into auth.users (id) values ('00000000-0000-0000-0000-00000000000d');
+insert into public.trees (id, owner_id, slug, title) values
+ ('10000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000d', 'full-tree', '꽉 찬 트리');
+-- 같은 IP 가 브라우저를 바꿔 가며 2시간 전 200건 (분당 제한에는 안 걸림)
+insert into public.letters (tree_id, ornament_type, nickname, content, ip_hash, client_hash, created_at)
+select '10000000-0000-0000-0000-000000000001', 'ball', '친구', 'IP 도배 ' || g, 'ip-tday', 'client-tday-' || g, now() - interval '2 hours'
+from generate_series(1, 200) g;
+-- 꽉 찬 트리: 1000건
+insert into public.letters (tree_id, ornament_type, nickname, content, created_at)
+select '10000000-0000-0000-0000-0000000000f1', 'ball', '친구', '편지 ' || g, now() - interval '3 days'
+from generate_series(1, 1000) g;
+set role service_role;
+do $$
+declare v_res jsonb; v_conf boolean;
+begin
+  v_res := public.submit_letter('10000000-0000-0000-0000-000000000001', 'ball', '친구', '201번째', false, 'ip-tday', 'client-tday-new');
+  if (v_res ->> 'error') is distinct from 'rate_ip_tree_day' then raise exception 'expected rate_ip_tree_day, got %', v_res; end if;
+  raise notice 'ok: 같은 IP 트리당 하루 200 제한 (쿠키를 바꿔도)';
+
+  v_res := public.submit_letter('10000000-0000-0000-0000-0000000000f1', 'ball', '친구', '천한 번째', false, 'ip-full', 'client-full');
+  if (v_res ->> 'error') is distinct from 'tree_full' then raise exception 'expected tree_full, got %', v_res; end if;
+  raise notice 'ok: 트리당 1000개 상한';
+
+  -- 교수님 트리(열림)에 고백 플래그를 보내도 고백으로 저장되지 않는다
+  v_res := public.submit_letter('10000000-0000-0000-0000-000000000003', 'thanks', '학생', '감사해요', true, 'ip-conf', 'client-conf');
+  if (v_res ->> 'ok')::boolean is not true then raise exception 'expected ok, got %', v_res; end if;
+  select is_confession into v_conf from public.letters where id = (v_res ->> 'id')::uuid;
+  if v_conf then raise exception 'professor tree letter SHOULD NOT be confession'; end if;
+  -- 일반 트리는 그대로 고백 저장
+  v_res := public.submit_letter('10000000-0000-0000-0000-000000000001', 'heart', '몰래', '좋아해', true, 'ip-conf2', 'client-conf2');
+  select is_confession into v_conf from public.letters where id = (v_res ->> 'id')::uuid;
+  if not v_conf then raise exception 'user tree confession should be kept'; end if;
+  raise notice 'ok: 고백은 일반 트리만';
+end $$;
+reset role;
+\echo '=== 0010 테스트 통과'

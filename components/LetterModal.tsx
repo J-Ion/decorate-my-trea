@@ -22,13 +22,16 @@ export default function LetterModal({
   const dialogRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const reported = useRef(false);
+  // 부모가 렌더마다 새 onClose 를 넘겨도 봉투 타이머가 다시 시작되지 않게 ref 로 최신 값만 본다
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
   useEffect(() => {
     const t = setTimeout(() => setOpened(true), 450);
-    const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && onCloseRef.current();
     window.addEventListener("keydown", onKey);
     return () => { clearTimeout(t); window.removeEventListener("keydown", onKey); };
-  }, [onClose]);
+  }, []);
 
   // 연 버튼 기억 → 창으로 포커스 → 닫히면 되돌리기. 신고했으면 그 장식은 곧 사라지므로 되돌리지 않는다
   // (포커스는 TreeView 가 트리 제목으로 옮긴다)

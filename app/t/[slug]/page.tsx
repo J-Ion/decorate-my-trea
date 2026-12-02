@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import OwnerMenu from "@/components/OwnerMenu";
 import TreeView from "@/components/TreeView";
-import { demoMode, getLetters, getLettersByReadKey, getOrnaments, getProfile, getRevealAt, getTreeBySlug, getUser } from "@/lib/data";
-import { getSeason, parseForcedDday } from "@/lib/season";
+import { demoMode, getIsRevealed, getLetters, getLettersByReadKey, getOrnaments, getProfile, getRevealAt, getTreeBySlug, getUser } from "@/lib/data";
+import { getSeason, parseForcedDday, TOTAL_BULBS } from "@/lib/season";
 import { SITE_URL } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -38,8 +38,8 @@ export default async function TreePage({ params, searchParams }: Params) {
 
   // 교수님 비밀 열람 링크 (spec.md 4.6, T9): null = 키가 틀림 → 그냥 방문자 화면. 본문 공개 시점은 DB가 강제한다.
   const readKey = tree.kind === "professor" ? readKeyParam(key) : "";
-  const [user, ornaments, revealAt, keyLetters] = await Promise.all([
-    getUser(), getOrnaments(tree.id), getRevealAt(), readKey ? getLettersByReadKey(tree.slug, readKey) : null,
+  const [user, ornaments, revealAt, dbRevealed, keyLetters] = await Promise.all([
+    getUser(), getOrnaments(tree.id), getRevealAt(), getIsRevealed(), readKey ? getLettersByReadKey(tree.slug, readKey) : null,
   ]);
   // ?owner=1 은 데모 모드 전용 주인 화면 미리보기 (인앱 브라우저 QA 용: 공유 버튼·스토리 이미지 저장 확인).
   // 기준은 NODE_ENV 가 아니라 demoMode — Supabase 가 설정된 서버에서는 항상 false 라 완전히 무시된다.
@@ -48,10 +48,16 @@ export default async function TreePage({ params, searchParams }: Params) {
   const ownerPreview = demoMode && owner === "1";
   const visitorPreview = demoMode && owner === "0";
   const isOwner = !visitorPreview && (ownerPreview || (!!user && user.id === tree.owner_id));
-  const revealed = Date.now() >= revealAt.getTime();
+  // "공개됨" 화면은 RLS 와 같은 기준(DB is_revealed())으로 정한다. 서버 시계가 DB 보다 앞서거나
+  // 캐시된 reveal_at 이 낡았을 때, 공개 화면인데 편지가 비는 일을 막는다. 조회 실패·데모는 시계로.
+  const revealed = dbRevealed ?? Date.now() >= revealAt.getTime();
   // ?dday=N 은 연출 미리보기 전용 (개발/데모 모드). 편지 열람 권한에는 영향 없음.
   const forced = parseForcedDday(dday, demoMode || process.env.NODE_ENV !== "production");
-  const season = getSeason(Date.now(), revealAt, forced);
+  const clockSeason = getSeason(Date.now(), revealAt, forced);
+  // 공개 전으로 맞추면 TreeView 의 useRevealRefresh 가 DB 가 열릴 때까지 다시 새로 고친다 (C12)
+  const season = forced == null && clockSeason.revealed !== revealed
+    ? { ...clockSeason, revealed, bulbsOn: revealed ? TOTAL_BULBS : clockSeason.bulbsOn, daysLeft: revealed ? 0 : Math.max(1, clockSeason.daysLeft) }
+    : clockSeason;
   // 서버에서도 한 번 더: 주인 + 공개 이후에만 본문 요청 (DB RLS 가 최종 방어선)
   // 데모 주인 미리보기에서는 ?dday=0 으로 공개 후를 흉내 낼 때도 (가짜) 데모 편지를 넘긴다.
   // demoMode 가 아니면 이 조건은 revealed 그대로라 실서버의 열람 판단은 바뀌지 않는다.

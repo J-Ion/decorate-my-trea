@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteLogo from "@/components/SiteLogo";
 import { redirect } from "next/navigation";
 import { demoSignOut } from "@/app/actions";
 import { demoMode, getMyTree, getUser, loginPath } from "@/lib/data";
@@ -19,7 +20,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   return (
     <main className="flex min-h-dvh flex-col" style={{ background: "linear-gradient(#0f2a44,#1c4566)" }}>
       <header className="mx-auto flex h-14 w-full max-w-md items-center justify-between px-4">
-        <Link href="/" className="font-display flex min-h-11 items-center text-lg">🎄 포스텍 트리</Link>
+        <SiteLogo />
         <span className="text-[15px] font-bold">내 트리</span>
       </header>
 
@@ -27,7 +28,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/50 px-4 py-7 text-center">
           <p className="text-5xl" aria-hidden>🌲</p>
           <h1 className="font-display text-2xl">아직 트리가 없어요</h1>
-          <p className="text-sm opacity-85">이름만 적으면 바로 만들 수 있어요.</p>
+          <p className="text-sm opacity-85">이름을 적고 배경과 트리 색을 고르면 바로 만들 수 있어요.</p>
           <Link href="/create" className="btn btn-primary w-full text-lg">🎄 내 트리 만들기</Link>
         </section>
       </div>

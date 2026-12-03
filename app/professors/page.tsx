@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteLogo from "@/components/SiteLogo";
 import ProfessorList from "@/components/ProfessorList";
 import { getProfessors, getUser } from "@/lib/data";
 
@@ -12,8 +13,8 @@ export default async function ProfessorsPage() {
 
   return (
     <main className="min-h-dvh" style={{ background: "linear-gradient(#20372b, #2f4d3c)" }}>
-      <header className="mx-auto flex h-14 max-w-md items-center justify-between px-2">
-        <Link href="/" className="flex min-h-11 items-center px-2 text-sm opacity-85">← 홈으로</Link>
+      <header className="mx-auto flex h-14 max-w-md items-center justify-between px-4">
+        <SiteLogo />
         {!user && <Link href="/login?next=/professors" className="flex min-h-11 items-center px-2 text-sm">로그인</Link>}
       </header>
       <div className="mx-auto max-w-md px-4 pb-10 pt-2">

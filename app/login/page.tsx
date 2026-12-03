@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteLogo from "@/components/SiteLogo";
 import { redirect } from "next/navigation";
 import InAppNotice from "@/components/InAppNotice";
 import LoginButtons from "@/components/LoginButtons";
@@ -16,8 +17,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="relative flex min-h-dvh flex-col" style={{ background: "linear-gradient(#0f2a44,#1c4566)" }}>
       <Snow />
-      <header className="relative z-10 mx-auto flex h-14 w-full max-w-sm items-center px-2">
-        <Link href="/" className="flex min-h-11 items-center px-2 text-sm opacity-85">← 홈으로</Link>
+      <header className="relative z-10 mx-auto flex h-14 w-full max-w-sm items-center px-4">
+        <SiteLogo />
       </header>
 
       <div className="relative z-10 mx-auto flex w-full max-w-sm flex-1 flex-col px-4 pb-8 text-center">

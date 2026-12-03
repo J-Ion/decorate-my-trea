@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteLogo from "@/components/SiteLogo";
 import { redirect } from "next/navigation";
 import AdminCreateForm from "@/components/AdminCreateForm";
 import AdminEditForm from "@/components/AdminEditForm";
@@ -70,10 +71,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="mx-auto min-h-dvh max-w-md">
-      <header className="flex h-14 items-center justify-between px-2">
+      <header className="flex h-14 items-center justify-between px-4">
+        <SiteLogo />
         <Link href="/me" className="flex min-h-11 items-center px-2 text-sm opacity-85">← 내 트리</Link>
-        <span className="pr-2 text-[15px] font-bold">관리자</span>
       </header>
+      <h1 className="font-display px-4 pb-2 text-2xl">관리자</h1>
 
       <nav aria-label="관리자 메뉴" className="grid grid-cols-[1.5fr_1fr_1fr] border-b border-white/20 px-2">
         {TABS.map((t) => (

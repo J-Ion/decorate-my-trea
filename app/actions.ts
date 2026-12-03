@@ -49,14 +49,22 @@ export async function demoSignOut() {
   redirect("/");
 }
 
+// 트리 만들기·수정하기 공용: 이름·트리 색·배경 테마를 한 번에 (spec.md 2.3, F12)
 export async function saveMyTree(_: FormState, fd: FormData): Promise<FormState> {
+  const color = String(fd.get("tree_color") ?? "");
+  const theme = String(fd.get("theme") ?? "") as ThemeId;
+  // 수정할 때 짝을 새로 고르지 않으면 둘 다 비어 있다 → 저장된 색·테마는 그대로 두고 이름만 바꾼다 (spec.md 4.7)
+  const keepStyle = !color && !theme;
+  // 배경 + 트리 색은 4가지 짝만 저장한다 (spec.md 4.7)
+  if (!keepStyle && (!USER_THEME_IDS.includes(theme) || color !== pairedTreeColor(theme))) return { error: "트리 색과 배경을 골라 주세요." };
   if (demoMode) {
     const s = await readDemoSession();
     if (!s) redirect("/login?next=/create");
     const name = String(fd.get("owner_name") ?? "").trim().slice(0, 20);
     if (!name) return { error: "이름을 입력해주세요." };
-    await writeDemoSession({ ...s, tree: { name, color: s.tree?.color ?? null, theme: s.tree?.theme ?? "classic" } });
-    redirect(s.tree ? "/me?toast=renamed" : "/t/demo");
+    if (keepStyle && !s.tree) return { error: "트리 색과 배경을 골라 주세요." };
+    await writeDemoSession({ ...s, tree: keepStyle && s.tree ? { ...s.tree, name } : { name, color, theme } });
+    redirect(s.tree ? "/me?toast=saved" : "/t/demo");
   }
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -76,21 +84,27 @@ export async function saveMyTree(_: FormState, fd: FormData): Promise<FormState>
   }
 
   if (existing) {
-    const { error } = await supabase.from("trees").update({ title, owner_name }).eq("id", existing.id);
+    const { error } = await supabase.from("trees").update({ title, owner_name, ...(keepStyle ? {} : { tree_color: color, theme }) }).eq("id", existing.id);
     if (error) {
-      console.error("[actions] saveMyTree rename", errorInfo(error));
+      console.error("[actions] saveMyTree update", errorInfo(error));
       return { error: "저장에 실패했어요." };
     }
     revalidatePath(`/t/${existing.slug}`);
-    redirect("/me?toast=renamed"); // 이름 바꾸기는 내 페이지로 (spec.md 2.3)
+    redirect("/me?toast=saved"); // 수정하기는 내 트리로 (spec.md 2.3)
   }
+  if (keepStyle) return { error: "트리 색과 배경을 골라 주세요." };
 
   for (let i = 0; i < 3; i++) {
     const slug = randomSlug();
     const { error } = await supabase.from("trees").insert({
-      owner_id: user.id, slug, kind: "user", title, owner_name, theme: "classic",
+      owner_id: user.id, slug, kind: "user", title, owner_name, theme,
     });
-    if (!error) redirect(`/t/${slug}`);
+    if (!error) {
+      // tree_color 는 insert 권한이 없어(0004) 만든 뒤 update 로 넣는다. 실패해도 트리는 기본 색으로 쓸 수 있다
+      const { error: colorError } = await supabase.from("trees").update({ tree_color: color }).eq("owner_id", user.id).eq("slug", slug);
+      if (colorError) console.error("[actions] saveMyTree color", errorInfo(colorError));
+      redirect(`/t/${slug}`);
+    }
     if (error.code !== "23505") {
       console.error("[actions] saveMyTree insert", errorInfo(error));
       return { error: "트리를 만들지 못했어요." };

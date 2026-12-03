@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import SiteLogo from "@/components/SiteLogo";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
@@ -212,13 +213,14 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
       <Snow density={30} />
       <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-[max(20px,env(safe-area-inset-bottom))]">
         <header className="flex h-14 items-center justify-between border-b border-current/20">
+          <SiteLogo />
           {step === 1 ? (
-            <Link href={`/t/${tree.slug}`} className="-ml-2 flex min-h-11 items-center px-2 text-sm">← 트리로</Link>
+            <Link href={`/t/${tree.slug}`} className="-mr-2 flex min-h-11 items-center px-2 text-sm">← 트리로</Link>
           ) : (
-            <button type="button" onClick={goPick} className="-ml-2 flex min-h-11 items-center px-2 text-sm">← 장식 다시 고르기</button>
+            <button type="button" onClick={goPick} className="-mr-2 flex min-h-11 items-center px-2 text-sm">← 장식 다시 고르기</button>
           )}
-          <span className="text-[13px] opacity-80">{step === 1 ? "1 / 2 장식 고르기" : "2 / 2 편지 쓰기"}</span>
         </header>
+        <p className="mt-2 text-[13px] opacity-80">{step === 1 ? "1 / 2 장식 고르기" : "2 / 2 편지 쓰기"}</p>
 
         {step === 1 && (
           <>

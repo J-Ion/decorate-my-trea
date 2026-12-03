@@ -50,6 +50,16 @@
 
 원본 레이어 이름: 전구 줄 `레이어 10`, 꺼진 전구 `레이어 8`, 켜진 전구 `레이어 6`(lv4는 빛 `레이어 7` 추가), 선물 `레이어 11`.
 
+### 눈 입체감 (`snow-3d` 필터)
+
+쌓인 눈(`lv2~4.svg`의 `snow-light`·`snow-medium`·`snow-heavy`, `tree-*.svg`의 바닥 눈 `1. snow-light`·`레이어 24`)은 원본이 단색 `#CBD4DA`라 납작해 보여서, 각 파일 `<defs>`에 필터 `snow-3d`를 넣고 그 그룹에 `filter="url(#snow-3d)"`를 걸었다. 눈 모양·위치는 원본 그대로다.
+
+- 바탕은 거의 흰색 `#F4F7FA` 한 가지.
+- 그늘은 매끈한 그라데이션이나 가지 위 그림자 없이 **성긴 푸른 점**(`#9EB5D6`, 글리터 느낌)으로만 표현한다. 흐린 알파를 높이로 보고 왼쪽 위 빛(`feDiffuseLighting`)을 비춰, 빛을 등진 면과 눈덩이 아래 가장자리일수록 점(`feTurbulence`)이 조금 더 많이 찍힌다.
+- 점 양은 필터의 `k4`(작을수록 적음), 점 색은 마지막 `feColorMatrix`의 앞 세 줄 상수로 바꾼다.
+
+`public/tree/`로 옮길 때는 필터째 WebP로 굽는다 (화면에서 SVG 필터로 그리면 저사양 폰에서 무겁다, spec.md 4.2).
+
 ## 옮길 때 확인할 것 (C5 / PR #31 리뷰 기준)
 
 원본이라 PR #31 리뷰에서 나온 규칙을 아직 다 맞추지 않았다. `public/tree/`에 넣기 전에 처리가 필요하다.
@@ -57,6 +67,7 @@
 - **용량:** `tree-*.svg`가 각각 약 3MB다 (층·별이 PNG로 들어 있음). `tree-green.svg`는 위층 그림이 중복으로 들어 있다. → 600×740 투명 WebP로 굽기.
 - **전구:** `lv*.svg`에 전구 31개가 그려져 있고 외부 광선 필터(`outer-glow`)가 걸려 있다. 코드는 `bulbs.json` 24개 위치에 HTML로 그린다 (spec.md 4.2 C2). → 전구 원은 빼고, 전구 줄과 눈·선물만 옮기기.
 - **별:** `tree-*.svg`의 별과 `star.svg`에 `drop-shadow` 필터가 있다. → WebP로 구우면 해결. 별은 `star.webp`처럼 따로 구워 맨 위 레이어로.
-- **바닥 눈:** `tree-*.svg`에 바닥에 쌓인 눈 더미(`#CBD4DA`)가 들어 있어서 12/1 이전(lv1)에도 바닥 눈이 보인다. 트리 파일 안에 빈 `snow-light` 그룹도 남아 있다.
+- **눈 필터:** `snow-3d`는 그룹의 알파만 보므로, 눈을 WebP로 구울 때 필터가 걸린 그룹째 구워야 한다. 필터 id도 접두어 대상이다. 점(`feTurbulence`)은 렌더링 크기에 따라 굵기·밀도가 달라질 수 있으므로 Chrome에서 600×740으로 굽고, 구운 결과를 디자인팀이 확인한다 (`preview.png`는 한 칸 300×370).
+- **바닥 눈:** `tree-*.svg`에 바닥에 쌓인 눈 더미가 들어 있어서 12/1 이전(lv1)에도 바닥 눈이 보인다. 트리 파일 안에 빈 `snow-light` 그룹도 남아 있다. 파일의 `#CBD4DA`는 원본 fill일 뿐이고 화면에는 `snow-3d`의 `#F4F7FA`와 푸른 점으로 보인다 (필터가 알파만 써서 fill을 바꿔도 색이 안 바뀐다).
 - **id:** 파일마다 `tier-*`·`star`·`trunk`·`outer-glow-*`·`_무제_그라디언트_*`를 같이 쓴다. SVG를 한 화면에 인라인으로 넣을 거면 접두어 붙이기.
 - **색 id (확정, spec.md 4.7):** 트리 `tree-green`·`tree-beige`·`tree-cream`·`tree-gray` = `tree_color` `green`·`beige`·`cream`·`gray`. 배경 `bg-navy`·`bg-green`·`bg-magenta`·`bg-charcoal` = `theme` `classic`·`forest`·`magenta`·`charcoal` (`THEMES[].bg`에 그라데이션 값이 들어 있음). 예전 id는 `lib/constants.ts`의 `artAs`가 가리키는 그림으로 그린다.

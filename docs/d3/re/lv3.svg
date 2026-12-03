@@ -1,6 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 300 370">
   <defs>
+    <filter id="snow-3d" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="370" color-interpolation-filters="sRGB">
+      <!-- shading map: darker where the snow turns away from the light (upper-left) -->
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="height"/>
+      <feDiffuseLighting in="height" surfaceScale="6" diffuseConstant="1" lighting-color="#ffffff" result="light">
+        <feDistantLight azimuth="250" elevation="52"/>
+      </feDiffuseLighting>
+      <feComponentTransfer in="light" result="dark">
+        <feFuncR type="linear" slope="-1.6" intercept="1.3"/>
+        <feFuncG type="linear" slope="-1.6" intercept="1.3"/>
+        <feFuncB type="linear" slope="-1.6" intercept="1.3"/>
+      </feComponentTransfer>
+      <!-- plus a band along the underside of every clump -->
+      <feOffset in="SourceAlpha" dx="0" dy="-2.6" result="lift"/>
+      <feComposite in="SourceAlpha" in2="lift" operator="out" result="under"/>
+      <feGaussianBlur in="under" stdDeviation="1.2" result="under-b"/>
+      <feColorMatrix in="under-b" type="matrix" values="0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 0 1" result="under-rgb"/>
+      <feComposite in="dark" in2="under-rgb" operator="arithmetic" k2="1" k3=".45" result="shade"/>
+      <!-- grain: denser where shade is high -->
+      <feTurbulence type="fractalNoise" baseFrequency="1.25" numOctaves="1" seed="7" result="noise0"/>
+      <feColorMatrix in="noise0" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1" result="noise"/>
+      <feComposite in="noise" in2="shade" operator="arithmetic" k2="1" k3=".22" k4="-.71" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 .62  0 0 0 0 .71  0 0 0 0 .84  12 0 0 0 0" result="grain"/>
+      <feFlood flood-color="#f4f7fa" result="white"/>
+      <feMerge result="body">
+        <feMergeNode in="white"/>
+        <feMergeNode in="grain"/>
+      </feMerge>
+      <feComposite in="body" in2="SourceAlpha" operator="in"/>
+    </filter>
     <filter id="outer-glow-1" x="65.22" y="168.06" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
       <feOffset dx="0" dy="0"/>
       <feGaussianBlur result="blur" stdDeviation="1.42"/>
@@ -219,7 +248,7 @@
       <feComposite in="SourceGraphic"/>
     </filter>
   </defs>
-  <g id="snow-medium">
+  <g id="snow-medium" filter="url(#snow-3d)">
     <image width="313" height="255" transform="translate(114.35 41.51) scale(.24)" xlink:href="data:image/png;base64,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"/>
     <path d="M113.12,115.58c2.57-.43,5.28.36,7.75-.43,1.59-.5,3.3-1.64,4.76-.84,1.61.88,1.3,3.47-.07,4.69s-3.29,1.53-5.04,2.05c-3.04.9-13.96,8.8-16.19,5.35C101.7,122.33,110.14,116.08,113.12,115.58Z" fill="#cbd4da"/>
     <g>

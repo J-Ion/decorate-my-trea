@@ -1,6 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 300 370">
   <defs>
+    <filter id="snow-3d" filterUnits="userSpaceOnUse" x="0" y="0" width="300" height="370" color-interpolation-filters="sRGB">
+      <!-- shading map: darker where the snow turns away from the light (upper-left) -->
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="height"/>
+      <feDiffuseLighting in="height" surfaceScale="6" diffuseConstant="1" lighting-color="#ffffff" result="light">
+        <feDistantLight azimuth="250" elevation="52"/>
+      </feDiffuseLighting>
+      <feComponentTransfer in="light" result="dark">
+        <feFuncR type="linear" slope="-1.6" intercept="1.3"/>
+        <feFuncG type="linear" slope="-1.6" intercept="1.3"/>
+        <feFuncB type="linear" slope="-1.6" intercept="1.3"/>
+      </feComponentTransfer>
+      <!-- plus a band along the underside of every clump -->
+      <feOffset in="SourceAlpha" dx="0" dy="-2.6" result="lift"/>
+      <feComposite in="SourceAlpha" in2="lift" operator="out" result="under"/>
+      <feGaussianBlur in="under" stdDeviation="1.2" result="under-b"/>
+      <feColorMatrix in="under-b" type="matrix" values="0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 0 1" result="under-rgb"/>
+      <feComposite in="dark" in2="under-rgb" operator="arithmetic" k2="1" k3=".45" result="shade"/>
+      <!-- grain: denser where shade is high -->
+      <feTurbulence type="fractalNoise" baseFrequency="1.25" numOctaves="1" seed="7" result="noise0"/>
+      <feColorMatrix in="noise0" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1" result="noise"/>
+      <feComposite in="noise" in2="shade" operator="arithmetic" k2="1" k3=".22" k4="-.71" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 .62  0 0 0 0 .71  0 0 0 0 .84  12 0 0 0 0" result="grain"/>
+      <feFlood flood-color="#f4f7fa" result="white"/>
+      <feMerge result="body">
+        <feMergeNode in="white"/>
+        <feMergeNode in="grain"/>
+      </feMerge>
+      <feComposite in="body" in2="SourceAlpha" operator="in"/>
+    </filter>
     <filter id="outer-glow-1" x="65.22" y="168.06" width="15.6" height="15.6" filterUnits="userSpaceOnUse">
       <feOffset dx="0" dy="0"/>
       <feGaussianBlur result="blur" stdDeviation="1.42"/>
@@ -223,7 +252,7 @@
     <image id="image-3" width="100" height="100" xlink:href="data:image/png;base64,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"/>
   </defs>
   <g isolation="isolate">
-    <g id="snow-heavy">
+    <g id="snow-heavy" filter="url(#snow-3d)">
       <path d="M171.34,104.15c-.56-2.56-3.98-.83-3.42,1.39,2.29,4.76,4.53,13.16,10.76,13.49,5.32-.57,4.48-6.82.61-9.12-1.98-1.51-4.33-2.81-5.34-5.09-.32.28-.79.37-1.19.23q.02-.62.05-1.25" fill="#cbd4da"/>
       <path d="M67.25,140.74c-3.38,3.38-8.2,6.06-10.26,10.45-.44,1.99.91,4.42-.45,5.93,4.03-.37,6.17-5.29,10.04-6.49,3.06-.95,6.81.58,9.38-1.35,2.67-2,2.03-6.12,3.16-9.27,1.05-2.91,13.65-12.54,7.45-14.21C81.93,124.55,70.49,137.93,67.25,140.74Z" fill="#cbd4da"/>
       <path d="M161.6,131.55c-6.07,5.86-14.87-1.39-21.22,2.19-1.38.95-2.56,2.56-4.22,2.48-3.39-.56-3.93-4.69-5.41-7.23-5.75-8.86-11.96,4.37-8.19,9.86,7.98-7.8,19.68,2.12,18.09,11.85,5.56-5.19,9.09-18.69,18.98-12.28,2.63,1.89,37.22-4.29,37-1.19.79-.02-9.62-8.65-9.51-9.13-3.77-.88-7.65,1.79-11.3,2.7C171.24,131.94,165.82,130.27,161.6,131.55Z" fill="#cbd4da"/>

@@ -67,7 +67,8 @@ export default function ShareButtons({ url, title, captureRef }: { url: string; 
     if (!captureRef?.current) return;
     try {
       const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(captureRef.current, { pixelRatio: 2, cacheBust: true });
+      // 장식 그림 하나를 못 불러와도 저장 전체가 실패하지 않게 한다
+      const dataUrl = await toPng(captureRef.current, { pixelRatio: 2, cacheBust: true, onImageErrorHandler: () => {} });
       const a = document.createElement("a");
       a.href = dataUrl;
       a.download = "my-christmas-tree.png";

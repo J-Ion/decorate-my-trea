@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { findOrnament } from "@/lib/constants";
+import OrnamentIcon from "./OrnamentIcon";
 
 export type Letter = {
   id: string;
@@ -80,7 +81,7 @@ export default function LetterModal({
           <div className="pop-in card max-h-[80dvh] overflow-y-auto p-6"
             style={letter.is_confession ? { background: "#fff0f5" } : { background: "#fffaf0" }}>
             <div className="mb-3 flex items-center gap-2">
-              <span className="grid h-10 w-10 place-items-center rounded-full text-xl" style={{ background: orn.bg }} aria-hidden>{orn.emoji}</span>
+              <OrnamentIcon orn={orn} className="h-10 w-10 shrink-0" emojiClassName="text-xl" />
               <div>
                 <h2 ref={headingRef} tabIndex={-1} className="font-display text-lg outline-none">From. {letter.nickname}</h2>
                 {letter.is_confession && <p className="text-xs text-pink-700"><span aria-hidden>💘 </span>고백 편지</p>}

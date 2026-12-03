@@ -472,7 +472,7 @@
   - 할 일
     - TreeScene에 단계별 일러스트
     - LetterModal 편지지·봉투
-- [ ] **C4** 장식 아이콘 SVG 반영 · 11/21(토)–11/24(화) · 선행: D1, D4
+- [x] **C4** 장식 아이콘 SVG 반영 · 11/21(토)–11/24(화) · 선행: D1, D4
   - 이모지 → public/ornaments/<장식ID>.svg.
   - 할 일
     - findOrnament가 이미지 경로를 쓰도록 변경
@@ -578,7 +578,9 @@
 - [ ] **D7 후속 (2026-12-03, PR #37)** — 타임라인에 번호를 붙여 옮겨 주세요
   - [ ] 👥 `spec.md` 6장 "D7 시안에서 정할 것" 정하기 (글꼴 · 홈·내 트리 구성 · 기존 허락 대기 트리와 하트). F1 전에
   - [ ] 🛠 서버 · 🖥 프론트엔드: 허락 받은 교수님만 트리 만들기 (`spec.md` 4.6) — `admin_create_special_tree`·`admin_set_tree_open`, `/professors`, `/admin` 교수님 목록
-  - [ ] 📱 클라이언트: 트리 위 장식 닉네임 숨기기 (`TreeScene`, `spec.md` 4.2 접근성 "이름"·"색 대비"). 버튼 터치 영역 44px 유지
+  - [x] 📱 클라이언트: 트리 위 장식 닉네임 숨기기 (`TreeScene`, `spec.md` 4.2 접근성 "이름"·"색 대비"). 버튼 터치 영역 44px 유지
+  - [ ] 🛠 서버: 편지를 읽을 수 없는 사람에게 닉네임을 보내지 않기 (PR #41 리뷰) — `get_ornaments` RPC와 트리·편지 쓰기 페이지 props. 끝나면 `WriteForm` 닉네임 안내 문구도 다시 정하기
+  - [ ] 👤 아이폰 Safari·인앱 브라우저에서 스토리용 이미지 저장에 장식 SVG가 모두 나오는지 확인 (PR #41 리뷰)
 - [x] **D3 후속: 다시 그린 트리(PR #34)의 쌓인 눈에 입체감 (2026-12-02)** — 🎨 디자인. `docs/d3/re/`의 `lv2~4.svg` 눈 그룹과 `tree-*.svg` 바닥 눈에 `snow-3d` 필터(글리터 느낌의 성긴 점으로 그늘)를 걸고 `preview.png`를 다시 렌더링했다. 규칙은 `spec.md` 4.2 "트리 그림 파일". `public/tree/`로 옮길 때(C5) 필터째 WebP로 굽는다. 타임라인에 번호를 붙여 옮겨 주세요.
 - [ ] **전체 코드 리뷰 후속 (2026-11-30, 브랜치 `fix/review-findings`)** — 🛠 서버 · 👥 타임라인 편집 권한이 있는 사람
   - [x] `0010_review_hardening.sql`: IP 기준 트리당 하루 200(베타에서 학교망 확인 후 확정) · 트리당 1000개 상한, 고백은 일반 트리만, 허락 대기 트리 장식은 주인·관리자만, `get_ornament_count`, `get_stats` 트리 수는 열린 트리만, 관리자 편지 수는 숨김 제외, `claim_tree`·`admin_set_claim_code` 실행 권한 회수, theme·tree_color id 제약 — `test-rls.sql` 통과

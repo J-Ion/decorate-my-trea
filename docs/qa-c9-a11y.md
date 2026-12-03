@@ -40,13 +40,13 @@ node scripts/a11y-check.mjs --axe /tmp/axe/node_modules/axe-core/axe.min.js --ba
 ## 바꾼 것 (클라이언트 파일)
 - `app/globals.css`: 공통 `:focus-visible` 링(안쪽 남색 2px + 바깥 노랑 3px, `@layer base` — 선택 표시 ring 을 덮지 않음). 동작 줄이기에서 체이스·흔들림·포닉스 점프·`pop-in` 멈춤, 썰매·하트 숨김, 별은 빛만.
 - `LetterModal.tsx`: 이름("닉네임의 편지"), 열면 창 → 펼쳐지면 편지 제목으로 포커스, Tab 가두기, 닫으면 연 장식으로 복귀(신고 후엔 트리 제목으로), 버튼 `type`·44px, 흐린 글자 대비.
-- `TreeScene.tsx`: 장식 이름에 ", 12월 25일에 열려요", 이모지·닉네임 `aria-hidden`, 닉네임 라벨 `bg-black/60`, 별·포닉스 이름에 동작 설명·`aria-pressed`, `key` 를 안쪽으로, 44px, 토스트 알림 영역.
+- `TreeScene.tsx`: 장식 이름에 ", 12월 25일에 열려요", 이모지·그림 `aria-hidden`(C4 이후 트리 위 닉네임 라벨 없음, 이름은 "장식 이름 장식, N번째"), 별·포닉스 이름에 동작 설명·`aria-pressed`, `key` 를 안쪽으로, 44px, 토스트 알림 영역.
 - `TreeView.tsx`: 트리 넘김 버튼 44px, ←/→ 넘김 뒤 첫 장식으로 포커스, 안내 문구 알림 영역(같은 문구 반복도 읽음) (C12 PR 과 겹치지 않는 줄만).
 - `WriteForm.tsx`: 장식 탭 ←/→/Home/End·roving tabindex, 입력창 포커스 링, 동작 줄이기면 폭죽·하트 끔, 이스터에그 문구 알림 영역.
 - `Countdown.tsx`: 매초 바뀌는 숫자 상자는 숨기고 한 문장으로. `ShareButtons.tsx`: 이모지 숨김, 결과 문구 알림 영역.
 
 ## 사람이 할 확인 (실기기)
-- [ ] iOS VoiceOver (Safari·인스타 인앱): `/t/demo` 장식을 쓸어 넘길 때 "닉네임, 장식 이름 장식, 12월 25일에 열려요"로 읽는지, 두 번 탭하면 안내를 읽는지
+- [ ] iOS VoiceOver (Safari·인스타 인앱): `/t/demo` 장식을 쓸어 넘길 때 "장식 이름 장식, N번째, 12월 25일에 열려요"(C4부터 닉네임 없음)로 읽는지, 두 번 탭하면 안내를 읽는지
 - [ ] Android TalkBack (Chrome·카톡 인앱): 같은 흐름 + 편지 쓰기 2단계 끝까지
 - [ ] `?owner=1&dday=0` 편지 창: 열면 편지 제목("From. 닉네임")으로 이동, 닫으면 장식으로 돌아오는지
 - [ ] 폰 설정 "동작 줄이기"(iOS)·"애니메이션 삭제"(Android)를 켜고: 눈·전구가 멈추고, 별 7연타에 썰매가 안 지나가고, 편지를 달 때 폭죽·하트가 없는지

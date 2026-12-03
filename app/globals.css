@@ -50,6 +50,10 @@ body {
 .btn-ghost { background: rgba(255,255,255,.15); color: inherit; }
 
 @keyframes sway { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+/* 트리 장식 34px. 트리 폭이 약 300px보다 작은 미리보기에서는 겹치지 않게 같이 줄인다 (cqw를 모르는 브라우저는 34px) */
+.orn-page { container-type: inline-size; }
+.orn-icon { width: 34px; height: 34px; width: min(34px, 11.4cqw); height: min(34px, 11.4cqw); }
+.orn-emoji { font-size: 19px; font-size: min(19px, 6.4cqw); }
 .ornament-sway { animation: sway 3s ease-in-out infinite; transform-origin: 50% -6px; }
 
 @keyframes pop-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }

@@ -22,6 +22,8 @@ export type Ornament = {
   group: "basic" | "postech" | "dept" | "secret";
   /** 선택지에서 뺀 장식. id는 DB에 남아 있으므로 지우지 않고, 이미 단 장식은 그대로 보인다 (spec.md 2.2-4) */
   retired?: true;
+  /** 장식 그림 경로 `/ornaments/<id>.svg` (C4). `findOrnament`가 채운다. 없으면 `emoji`로 그린다 (spec.md 2.2-4) */
+  img?: string;
 };
 
 export const ORNAMENTS: Ornament[] = [
@@ -84,12 +86,18 @@ export const DEPARTMENTS: { id: string; name: string; emoji: string; retired?: t
 export function deptOrnament(deptId: string | null | undefined): Ornament | null {
   const d = DEPARTMENTS.find((x) => x.id === deptId);
   if (!d) return null;
-  return { id: `dept-${d.id}`, emoji: d.emoji, label: d.name, bg: "#eaf7ee", group: "dept" };
+  return withImg({ id: `dept-${d.id}`, emoji: d.emoji, label: d.name, bg: "#eaf7ee", group: "dept", ...(d.retired ? { retired: true } : {}) });
 }
 
+/** 선택지에 있는 장식은 모두 `public/ornaments/<id>.svg`가 있다 (D4). 뺀(retired) 장식은 SVG가 없어 이모지로 그린다 (spec.md 2.2-4) */
+function withImg(o: Ornament): Ornament {
+  return o.retired ? o : { ...o, img: `/ornaments/${o.id}.svg` };
+}
+
+/** 장식 id → 장식 (그림 경로 `img` 포함). 모르는 id는 빨간 방울 */
 export function findOrnament(id: string): Ornament {
-  if (id.startsWith("dept-")) return deptOrnament(id.slice(5)) ?? ORNAMENTS[0];
-  return [...ORNAMENTS, ...PROFESSOR_ORNAMENTS].find((o) => o.id === id) ?? ORNAMENTS[0];
+  if (id.startsWith("dept-")) return deptOrnament(id.slice(5)) ?? withImg(ORNAMENTS[0]);
+  return withImg([...ORNAMENTS, ...PROFESSOR_ORNAMENTS].find((o) => o.id === id) ?? ORNAMENTS[0]);
 }
 
 /** 새 편지에 쓸 수 있는 장식인지 (선택지에서 뺀 장식은 새로 달 수 없다. 표시는 findOrnament가 계속 한다) */

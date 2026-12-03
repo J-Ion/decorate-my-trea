@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { findOrnament, isTreeColor, themeOf, THEMES, TREE_COLORS } from "@/lib/constants";
 import { TOTAL_BULBS } from "@/lib/season";
+import OrnamentIcon from "./OrnamentIcon";
 
 export type SceneOrnament = {
   id: string;
@@ -202,7 +203,8 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
         </span>
       </button>
 
-      {/* 장식(편지). 페이지가 바뀌면 key가 바뀌어 장식 묶음만 다시 들어온다 (.page-anim 안에서만 애니메이션). */}
+      {/* 장식(편지). 페이지가 바뀌면 key가 바뀌어 장식 묶음만 다시 들어온다 (.page-anim 안에서만 애니메이션).
+          보이는 장식은 34px(작은 미리보기에서는 트리 폭에 맞춰 줄어듦, .orn-icon), 버튼은 44×44px. 닉네임은 트리 위에 보이지 않고 편지를 열어야 보인다 (D7, spec.md 4.2 접근성). */}
       <div key={ornaments[0]?.id ?? "empty"} className="orn-page pointer-events-none absolute inset-0">
       {ornaments.slice(0, SLOTS_PER_PAGE).map((o, i) => {
         const [x, y] = SLOTS[i];
@@ -212,20 +214,17 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
             key={o.id}
             type="button"
             onClick={() => onOrnamentClick?.(o)}
-            className={`pointer-events-auto absolute flex min-h-11 w-[15%] min-w-11 -translate-x-1/2 -translate-y-1/2 flex-col items-center ${o.isNew ? "pop-in" : ""}`}
+            className={`pointer-events-auto absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center ${o.isNew ? "pop-in" : ""}`}
             style={{ left: `${(x / 300) * 100}%`, top: `${(y / 370) * 100}%` }}
-            aria-label={`${o.nickname}, ${orn.label} 장식${lockedIcons ? ", 12월 25일에 열려요" : ""}`}
+            aria-label={`${orn.label} 장식, ${i + 1}번째${lockedIcons ? ", 12월 25일에 열려요" : ""}`}
           >
             <span
               aria-hidden
-              className={`ornament-sway relative grid aspect-square w-[66%] place-items-center rounded-full border-2 border-white/80 text-[clamp(13px,4.2vw,19px)] shadow-md ${crying ? "cry" : ""}`}
-              style={{ background: orn.bg, animationDelay: `${(i % 5) * 0.3}s` }}
+              className={`ornament-sway orn-icon relative block ${crying ? "cry" : ""}`}
+              style={{ animationDelay: `${(i % 5) * 0.3}s` }}
             >
-              {crying ? "😭" : orn.emoji}
+              <OrnamentIcon orn={orn} emoji={crying ? "😭" : undefined} className="h-full w-full" emojiClassName="orn-emoji" />
               {lockedIcons && <span className="absolute -bottom-1 -right-1 text-[10px]">🔒</span>}
-            </span>
-            <span aria-hidden className="mt-0.5 max-w-[130%] truncate rounded-full bg-black/60 px-1 text-[9px] leading-[14px] text-white">
-              {o.nickname}
             </span>
           </button>
         );

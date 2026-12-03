@@ -4,10 +4,11 @@ import SiteLogo from "@/components/SiteLogo";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
+import OrnamentIcon from "@/components/OrnamentIcon";
 import Snow from "@/components/Snow";
 import TreeScene, { SLOTS_PER_PAGE, themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
 import {
-  DEPARTMENTS, ORNAMENTS, PROFESSOR_ORNAMENTS, deptOrnament, findKeywordEgg, type Ornament,
+  DEPARTMENTS, ORNAMENTS, PROFESSOR_ORNAMENTS, deptOrnament, findKeywordEgg, findOrnament, type Ornament,
 } from "@/lib/constants";
 
 type Tree = {
@@ -44,10 +45,11 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
 
   const tabs = useMemo(() => {
     const t: { id: string; name: string; items: Ornament[] }[] = [];
-    const prof = PROFESSOR_ORNAMENTS.filter((o) => !o.retired);
+    const prof = PROFESSOR_ORNAMENTS.filter((o) => !o.retired).map((o) => findOrnament(o.id));
     if (isProfessor && prof.length > 0) t.push({ id: "prof", name: "👨‍🏫 교수님 전용", items: prof });
-    t.push({ id: "basic", name: "기본", items: ORNAMENTS.filter((o) => o.group === "basic" && !o.retired) });
-    t.push({ id: "postech", name: "🦁 POSTECH", items: ORNAMENTS.filter((o) => o.group === "postech" && !o.retired) });
+    // findOrnament로 그림 경로(img)를 채운다 (C4)
+    t.push({ id: "basic", name: "기본", items: ORNAMENTS.filter((o) => o.group === "basic" && !o.retired).map((o) => findOrnament(o.id)) });
+    t.push({ id: "postech", name: "🦁 POSTECH", items: ORNAMENTS.filter((o) => o.group === "postech" && !o.retired).map((o) => findOrnament(o.id)) });
     t.push({ id: "dept", name: "학과", items: DEPARTMENTS.filter((d) => !d.retired).map((d) => deptOrnament(d.id)!) });
     return t;
   }, [isProfessor]);
@@ -242,7 +244,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
                   />
                 </div>
               </div>
-              <span aria-hidden className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-800 shadow">{selected.emoji} {selected.label} 달 자리</span>
+              <span aria-hidden className="flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-800 shadow"><OrnamentIcon orn={selected} className="h-4 w-4" emojiClassName="text-[10px]" /> {selected.label} 달 자리</span>
             </div>
 
             <section className="card mt-3 p-4">
@@ -259,7 +261,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
                 {current.items.map((o) => (
                   <button key={o.id} type="button" aria-pressed={ornament === o.id} onClick={() => setOrnament(o.id)}
                     className={`flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-2xl p-2 ${ornament === o.id ? "ring-3 ring-[#c8102e]" : ""}`}>
-                    <span aria-hidden className="grid h-12 w-12 place-items-center rounded-full border-2 border-white text-2xl shadow" style={{ background: o.bg }}>{o.emoji}</span>
+                    <OrnamentIcon orn={o} className="h-12 w-12" emojiClassName="text-2xl" />
                     <span className="text-center text-[11px] leading-tight">{o.label}</span>
                   </button>
                 ))}
@@ -284,9 +286,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
 
             <section className={`card mt-4 flex flex-col gap-4 p-4 ${egged?.effect === "cry" ? "shake" : ""}`}>
               <div className="flex items-center gap-3 rounded-xl border-[1.5px] border-slate-200 px-3 py-2.5">
-                <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-white text-2xl shadow" style={{ background: selected.bg }}>
-                  {egged?.effect === "cry" ? "😭" : selected.emoji}
-                </span>
+                <OrnamentIcon orn={selected} emoji={egged?.effect === "cry" ? "😭" : undefined} className="h-11 w-11 shrink-0" emojiClassName="text-2xl" />
                 <span className="flex flex-col">
                   <span className="text-xs text-slate-500">고른 장식</span>
                   <span className="font-bold">{selected.label}</span>
@@ -300,7 +300,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
                   placeholder={DEFAULT_NICK} enterKeyHint="next" aria-describedby="write-nick-help"
                   className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base focus:border-[#c8102e]"
                 />
-                <span id="write-nick-help" className="text-xs text-slate-500">비워 두면 &lsquo;{DEFAULT_NICK}&rsquo;로 달려요. 장식 아래에 보이는 이름이에요.</span>
+                <span id="write-nick-help" className="text-xs text-slate-500">비워 두면 &lsquo;{DEFAULT_NICK}&rsquo;로 달려요. 다른 사람도 볼 수 있으니 실명은 쓰지 마세요.</span>
               </div>
 
               <div className="flex flex-col gap-1.5">

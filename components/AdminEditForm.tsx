@@ -39,7 +39,7 @@ export default function AdminEditForm({ tree, filter }: {
           <label htmlFor={uid("theme")} className={label}>테마</label>
           <select id={uid("theme")} name="theme" defaultValue={val("theme", tree.theme)} className={input}>
             {themeIds.map((id) => (
-              <option key={id} value={id}>{THEMES[id as ThemeId]?.name ?? id}</option>
+              <option key={id} value={id}>{id === "classic" ? "기본" : THEMES[id as ThemeId]?.name ?? id}</option>
             ))}
           </select>
         </div>

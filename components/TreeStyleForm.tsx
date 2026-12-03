@@ -3,9 +3,9 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveTreeStyle } from "@/app/actions";
 import TreeScene, { themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
-import { isTreeColor, THEMES, TREE_COLORS, USER_THEME_IDS, type ThemeId, type TreeColorId } from "@/lib/constants";
+import { pairedTreeColor, selectableTheme, THEMES, TREE_COLORS, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
 
-// 트리 색·배경 테마 고르기 + 미리보기 (spec.md 4.7). 값은 D11 전까지 임시
+// 배경 + 트리 색 짝 고르기 + 미리보기 (spec.md 4.7). 디자인에서 확정한 4가지 짝만 고르고, retired 테마는 artAs 로 바꿔 보여 준다
 export default function TreeStyleForm({ initialColor, initialTheme, ornaments, season }: {
   initialColor: string | null;
   initialTheme: string;
@@ -13,8 +13,10 @@ export default function TreeStyleForm({ initialColor, initialTheme, ornaments, s
   season: SceneSeason;
 }) {
   const [state, action, pending] = useActionState(saveTreeStyle, undefined);
-  const [color, setColor] = useState<TreeColorId>(isTreeColor(initialColor) ? initialColor : "green");
-  const [theme, setTheme] = useState<ThemeId>(USER_THEME_IDS.includes(initialTheme as ThemeId) ? (initialTheme as ThemeId) : "classic");
+  const [theme, setTheme] = useState<ThemeId>(selectableTheme(initialTheme));
+  const color = pairedTreeColor(theme);
+  // 저장된 값이 지금의 짝에 없으면 저장할 때 바뀐다고 알려 준다 (예전 색은 다시 고를 수 없다)
+  const oldStyle = selectableTheme(initialTheme) !== initialTheme || (!!initialColor && initialColor !== pairedTreeColor(initialTheme));
 
   return (
     <form action={action} className="flex flex-col gap-5">
@@ -36,41 +38,31 @@ export default function TreeStyleForm({ initialColor, initialTheme, ornaments, s
         </div>
       </section>
 
-      <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2.5 text-base font-bold">트리 색</legend>
-        <div className="grid grid-cols-6 gap-2">
-          {(Object.keys(TREE_COLORS) as TreeColorId[]).map((id) => (
-            <button
-              key={id} type="button" onClick={() => setColor(id)} aria-pressed={color === id}
-              className="flex min-h-18 flex-col items-center gap-1.5 py-1"
-            >
-              <span
-                className={`size-10 rounded-full ${color === id ? "ring-3 ring-white ring-offset-2 ring-offset-[#1c4566]" : "border border-white/40"}`}
-                style={{ background: TREE_COLORS[id].tree[1] }}
-              />
-              <span className={`text-center text-[11px] leading-tight ${color === id ? "font-bold" : "opacity-85"}`}>{TREE_COLORS[id].name}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      {oldStyle && (
+        <p className="rounded-lg bg-white/10 px-3 py-2.5 text-sm leading-5">
+          지금 내 트리의 색은 이제 고를 수 없는 조합이에요. 저장하면 아래에서 고른 조합으로 바뀌고, 예전 색으로 되돌릴 수 없어요.
+        </p>
+      )}
 
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2.5 text-base font-bold">배경 테마</legend>
+        <legend className="mb-2.5 text-base font-bold">배경과 트리 색</legend>
         <div className="grid grid-cols-2 gap-2">
           {USER_THEME_IDS.map((id) => (
             <button
               key={id} type="button" onClick={() => setTheme(id)} aria-pressed={theme === id}
               className={`flex min-h-24 flex-col gap-1.5 rounded-xl bg-white p-2 text-left ${theme === id ? "outline-3 outline-[#c8102e]" : ""}`}
             >
-              <span className="h-13 rounded-lg" style={{ background: THEMES[id].bg }} />
-              <span className="text-[13px] font-bold text-slate-900">{THEMES[id].name}</span>
+              <span className="flex h-13 items-center justify-center rounded-lg" style={{ background: THEMES[id].bg }}>
+                <span className="size-8 rounded-full border border-white/40" style={{ background: TREE_COLORS[pairedTreeColor(id)].tree[1] }} />
+              </span>
+              <span className="text-[13px] font-bold text-slate-900">{THEMES[id].name} 배경 · {TREE_COLORS[pairedTreeColor(id)].name} 트리</span>
             </button>
           ))}
         </div>
       </fieldset>
 
       <p className="rounded-lg bg-white/10 px-3 py-2.5 text-xs leading-5 opacity-85">
-        친구들이 내 트리 링크로 들어오면 이 색과 테마로 보여요. 색 값은 디자인 확정 전 임시예요.
+        친구들이 내 트리 링크로 들어오면 이 색과 테마로 보여요.
       </p>
 
       <div className="grid grid-cols-[1fr_2fr] gap-2">

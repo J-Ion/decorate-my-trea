@@ -980,3 +980,54 @@ begin
 end $$;
 reset role;
 \echo '=== 0010 테스트 통과'
+
+\echo '--- 0011: 테마·트리 색 id (D3, spec.md 4.7) — 새 id 저장, 예전 id 유지, 모르는 id 거부'
+reset role;
+-- 0011 이전에 저장된 모르는 값은 기본값으로 되돌린다 (제약을 걸 수 있게)
+alter table public.trees drop constraint if exists trees_theme_known;
+alter table public.trees drop constraint if exists trees_tree_color_known;
+update public.trees set theme = 'constructor', tree_color = 'toString' where id = '10000000-0000-0000-0000-000000000008';
+-- 예전 id 를 쓰던 트리 (retired 지만 그대로 남아야 한다)
+update public.trees set theme = 'night', tree_color = 'navy' where id = '10000000-0000-0000-0000-000000000004';
+\i supabase/migrations/0011_theme_tree_color_ids.sql
+\i supabase/migrations/0011_theme_tree_color_ids.sql
+do $$ begin
+  if (select theme from public.trees where id = '10000000-0000-0000-0000-000000000008') <> 'classic'
+     or (select tree_color from public.trees where id = '10000000-0000-0000-0000-000000000008') is not null then
+    raise exception 'unknown theme/tree_color should be reset before constraint';
+  end if;
+  if (select theme from public.trees where id = '10000000-0000-0000-0000-000000000004') <> 'night'
+     or (select tree_color from public.trees where id = '10000000-0000-0000-0000-000000000004') <> 'navy' then
+    raise exception 'retired theme/tree_color SHOULD STAY';
+  end if;
+  raise notice 'ok: 모르는 값은 기본값으로, 예전(retired) 값은 그대로';
+end $$;
+
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$
+declare t text; c text;
+begin
+  foreach t in array array['classic', 'forest', 'magenta', 'charcoal'] loop
+    foreach c in array array['green', 'beige', 'cream', 'gray'] loop
+      update public.trees set theme = t, tree_color = c where id = '10000000-0000-0000-0000-000000000004';
+    end loop;
+  end loop;
+  if (select theme || '/' || tree_color from public.trees where id = '10000000-0000-0000-0000-000000000004') <> 'charcoal/gray' then
+    raise exception 'owner should save new theme/tree_color';
+  end if;
+  raise notice 'ok: 주인은 새 테마 4개·트리 색 4개를 저장';
+end $$;
+do $$ begin
+  update public.trees set theme = 'aurora' where id = '10000000-0000-0000-0000-000000000004';
+  raise exception 'SHOULD REJECT unknown theme';
+exception when check_violation then raise notice 'ok: 모르는 theme 거부'; end $$;
+do $$ begin
+  update public.trees set tree_color = 'purple' where id = '10000000-0000-0000-0000-000000000004';
+  raise exception 'SHOULD REJECT unknown tree_color';
+exception when check_violation then raise notice 'ok: 모르는 tree_color 거부'; end $$;
+do $$ begin
+  update public.trees set theme = 'chalkboard' where id = '10000000-0000-0000-0000-000000000004';
+  raise exception 'SHOULD REJECT chalkboard on user tree';
+exception when check_violation then raise notice 'ok: 일반 트리 칠판은 계속 거부 (0006)'; end $$;
+reset role;
+\echo '=== 0011 테스트 통과'

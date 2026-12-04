@@ -203,8 +203,8 @@ export default function TreeView(p: Props) {
           </p>
           <p className="mt-1 text-xs opacity-80">
             {revealed ? "🎄 메리 크리스마스! 모든 전구가 켜졌어요"
-              : p.season.started ? `💡 전구 ${p.season.bulbsOn}/${TOTAL_BULBS}개 켜짐 · 매일 하나씩 켜져요`
-              : "💡 12월 1일부터 트리에 불이 하나씩 켜져요"}
+              : p.season.started ? `💡 전구 ${p.season.bulbsOn}/${TOTAL_BULBS}개 켜짐 · 크리스마스까지 매일 켜져요`
+              : "💡 12월 7일부터 트리에 불이 하나씩 켜져요"}
           </p>
           {p.tree.description && <p className="mt-1 text-center text-xs opacity-80">{p.tree.description}</p>}
 

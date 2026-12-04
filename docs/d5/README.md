@@ -47,5 +47,5 @@ POSTECH 3색: Red `#AC145A`(PANTONE 215 C) · Orange `#F6A700`(130 C) · Gray `#
 - 닫힘: 보내는 사람 `From. 닉네임` 가운데 x 180, 글자 아래선 y 212, 15px, `#3A3633`
 - 열림: 편지 위 `From. 닉네임` x 76, 글자 아래선 y 222, 17px
 
-## 연출 (C5에서 정할 것)
-닫힌 봉투 → 뚜껑 열림(열린 봉투) → 편지지 모달 순서를 생각하고 그렸다. 지금 `LetterModal`은 450ms 뒤 편지로 바뀐다. 움직임은 C2 규칙대로 transform·opacity만 쓴다.
+## 연출
+닫힌 봉투 → 뚜껑 열림(열린 봉투) → 편지지 모달 순서를 생각하고 그렸다. C5에서 `LetterModal`이 닫힌 봉투(0ms) → 열린 봉투(450ms) → 편지지(900ms)로 바꿔 보여 준다 (각 장면은 `pop-in`). 글씨체 Grandiflora One은 아직 불러오지 않았다. 다듬는 건 C8. 움직임은 C2 규칙대로 transform·opacity만 쓴다.

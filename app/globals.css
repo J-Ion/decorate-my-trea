@@ -59,10 +59,10 @@ body {
 @keyframes pop-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .pop-in { animation: pop-in .45s cubic-bezier(.34,1.56,.64,1) both; }
 
-/* 빛나는 별: 약한 빛은 고정, 강한 빛 복사본(.twinkle-glow)의 opacity 만 움직인다 → 합성 단계에서 처리 (C2) */
 .twinkle { display: block; filter: drop-shadow(0 0 4px #ffe680); }
 @keyframes twinkle { 0%,100% { opacity: 0; } 50% { opacity: 1; } }
-.twinkle-glow { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(0 0 14px #ffd000); animation: twinkle 2s ease-in-out infinite; }
+/* 트리 그림의 빛나는 별 (star-glow.webp, 빛은 구워 넣음) — opacity 만 움직인다 */
+.star-glow-layer { animation: twinkle 2s ease-in-out infinite; }
 
 @keyframes sleigh {
   from { transform: translateX(-30vw) translateY(0) rotate(-6deg); }
@@ -90,10 +90,6 @@ body {
 .bulb-lit { opacity: 1; box-shadow: 0 0 5px 1px currentColor; }
 @keyframes bulb-twinkle { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
 .bulb-on { animation: bulb-twinkle 2.4s ease-in-out infinite; }
-/* 무지개: 색을 한 칸씩 민 전구 묶음 4장이 3초 주기로 번갈아 나타난다 (TreeScene 이 0.75초씩 어긋나게 둔다).
-   한 장이 0.5초 또렷이 보이고 0.25초 동안 다음 장과 겹쳐 바뀐다. */
-@keyframes bulbs-rainbow-k { 0%,17%,100% { opacity: 1; } 25%,92% { opacity: 0; } }
-.bulbs-rainbow { animation: bulbs-rainbow-k 3s linear infinite; }
 /* 체이스: 전구는 opacity 만 움직이고, 밝은 노란빛은 위에 겹친 복사본(::after)의 opacity 로 낸다
    (color 를 애니메이션하면 매 프레임 다시 칠한다 — spec.md 4.2 성능 규칙) */
 @keyframes bulb-chase-k { 0%,100% { opacity: .25; } 15% { opacity: 1; } }
@@ -120,10 +116,10 @@ body {
    눈은 Snow.tsx, 폭죽·하트는 WriteForm.tsx 에서 끈다. */
 @keyframes star-glow-k { 0%,100% { filter: drop-shadow(0 0 6px #ffe680); } 40% { filter: drop-shadow(0 0 22px #fff3a0); } }
 @media (prefers-reduced-motion: reduce) {
-  .ornament-sway, .bulb-on, .bulbs-rainbow, .bulb-chase, .cry, .shake, .ponix-hop, .pop-in, .float-heart { animation: none; }
+  .ornament-sway, .bulb-on, .bulb-chase, .cry, .shake, .ponix-hop, .pop-in, .float-heart { animation: none; }
   .bulb-chase { opacity: 1; }
   .bulb-chase::after { animation: none; opacity: 0; }
-  .twinkle-glow { animation: none; opacity: .5; }
+  .star-glow-layer { animation: none; opacity: .5; }
   .star-burst { animation: star-glow-k .55s ease-out; }
   .sleigh, .float-heart { display: none; }
 }

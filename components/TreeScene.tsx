@@ -247,7 +247,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
         aria-pressed={ponixRed}
         className="absolute bottom-[1%] left-[2%] min-h-11 w-[16%] min-w-11"
       >
-        <span key={ponixHop} className={`block ${ponixHop ? "ponix-hop" : ""}`}><Ponix /></span>
+        <span key={ponixHop} className={`block ${ponixHop ? "ponix-hop" : ""}`}><Ponix tap={ponixRed} /></span>
       </button>
 
       {sleigh && <div aria-hidden className="sleigh pointer-events-none fixed left-0 top-[18%] z-50 text-5xl">🦌🦌🛷🎅</div>}
@@ -262,23 +262,18 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
   );
 }
 
-/** 간단한 불새 캐릭터 (포닉스 오마주, 공식 로고 아님) */
-function Ponix() {
+/**
+ * 포닉스 (POSTECH 공식 캐릭터, D6 · spec.md 4.3). 평소엔 기본 포즈, 레드 트리인 동안 엄지척.
+ * 두 그림 모두 512×512·발끝 맞춤이라 바꿔 끼워도 제자리. 둘 다 처음부터 불러 두어 바꿀 때 깜빡이지 않게 한다.
+ */
+function Ponix({ tap }: { tap: boolean }) {
   return (
-    <svg viewBox="0 0 64 64" className="h-auto w-full drop-shadow-md" aria-hidden>
-      <path d="M14 40 C2 36 4 22 10 18 C10 26 14 30 18 32 Z" fill="#ff9f1c" />
-      <path d="M16 44 C4 46 2 34 6 28 C8 36 14 38 20 38 Z" fill="#ffd166" />
-      <ellipse cx="32" cy="40" rx="15" ry="13" fill="#e63946" />
-      <path d="M24 38 C28 30 36 30 40 36 C36 34 30 36 26 42 Z" fill="#ff7b54" />
-      <circle cx="40" cy="26" r="10" fill="#e63946" />
-      <path d="M36 16 C36 8 42 6 44 4 C42 10 46 12 44 18 Z" fill="#ffb703" />
-      <path d="M40 17 C42 11 48 10 50 8 C48 14 50 16 46 20 Z" fill="#ff9f1c" />
-      <circle cx="43" cy="25" r="3" fill="#fff" />
-      <circle cx="44" cy="25" r="1.6" fill="#1d1d1d" />
-      <path d="M49 27 L57 29 L49 31 Z" fill="#ffb703" />
-      <ellipse cx="38" cy="31" rx="2.5" ry="1.5" fill="#ff8fa3" opacity=".8" />
-      <path d="M28 52 L26 58 M34 52 L35 58" stroke="#ffb703" strokeWidth="2.5" strokeLinecap="round" />
-    </svg>
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- 작은 정적 SVG라 최적화 불필요 */}
+      <img src="/ponix.svg" alt="" width={512} height={512} draggable={false} className={`h-auto w-full ${tap ? "hidden" : "block"}`} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/ponix-tap.svg" alt="" width={512} height={512} draggable={false} className={`h-auto w-full ${tap ? "block" : "hidden"}`} />
+    </>
   );
 }
 

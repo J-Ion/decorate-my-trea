@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import TreeScene, { SLOTS_PER_PAGE, themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
 import LetterModal, { type Letter } from "@/components/LetterModal";
 import ShareButtons from "@/components/ShareButtons";
+import LineIcon from "@/components/LineIcon";
 import Countdown from "@/components/Countdown";
 import Snow from "@/components/Snow";
 import { createClient } from "@/lib/supabase/client";
@@ -176,7 +177,8 @@ export default function TreeView(p: Props) {
       <div className="relative z-10 mx-auto flex max-w-md flex-col items-center px-4 pb-10 pt-5">
         <nav className="mb-2 flex w-full items-center justify-between text-sm">
           <SiteLogo className="text-base" />
-          <span className="rounded-full bg-white/15 px-3 py-1">
+          {/* D-day 배지 (D7): POSTECH Red */}
+          <span className="rounded-full bg-postech-red px-3 py-1 text-white">
             {revealed ? "🎁 편지 오픈!" : <Countdown target={p.revealAt} compact />}
           </span>
         </nav>
@@ -194,18 +196,24 @@ export default function TreeView(p: Props) {
         )}
 
         <div ref={captureRef} className="flex w-full flex-col items-center rounded-3xl px-2 pb-2 pt-3" style={themeBackground(p.tree.theme)}>
+          {/* 주인 화면(= 내 트리, D7): "내 트리" + 트리 이름만. 받은 편지 수·전구 안내는 뺀다 (spec.md 3장, 5.1) */}
+          {p.isOwner && <p className="text-sm opacity-85">내 트리</p>}
           <h1 ref={headingRef} tabIndex={-1} className="font-display text-center text-[26px] leading-tight outline-none">
             {isSpecial && <span className="mr-1" aria-hidden>{p.tree.kind === "professor" ? "👨‍🏫" : "✨"}</span>}
             {p.tree.title}
           </h1>
-          <p className="mt-1 text-sm opacity-90">
-            <b className="font-display text-lg">{count}</b>개의 편지가 달렸어요
-          </p>
-          <p className="mt-1 text-xs opacity-80">
-            {revealed ? "🎄 메리 크리스마스! 모든 전구가 켜졌어요"
-              : p.season.started ? `💡 전구 ${p.season.bulbsOn}/${TOTAL_BULBS}개 켜짐 · 매일 하나씩 켜져요`
-              : "💡 12월 1일부터 트리에 불이 하나씩 켜져요"}
-          </p>
+          {!p.isOwner && (
+            <>
+              <p className="mt-1 text-sm opacity-90">
+                <b className="font-display text-lg">{count}</b>개의 편지가 달렸어요
+              </p>
+              <p className="mt-1 text-xs opacity-80">
+                {revealed ? "🎄 메리 크리스마스! 모든 전구가 켜졌어요"
+                  : p.season.started ? `💡 전구 ${p.season.bulbsOn}/${TOTAL_BULBS}개 켜짐 · 크리스마스까지 매일 켜져요`
+                  : "💡 12월 7일부터 트리에 불이 하나씩 켜져요"}
+              </p>
+            </>
+          )}
           {p.tree.description && <p className="mt-1 text-center text-xs opacity-80">{p.tree.description}</p>}
 
           <div
@@ -280,16 +288,17 @@ export default function TreeView(p: Props) {
             </>
           ) : p.isOwner ? (
             <>
-              {/* 내 트리 아래 (spec.md 3장, F12): 수정하기 → [이미지 저장 | 공유하기] → 안내 → 작은 메뉴 */}
+              {/* 내 트리 아래 (spec.md 3장): 수정하기 → 링크 공유하기 → 스토리 저장 (같은 모양·아이콘) → 공개 안내 한 줄 → 관리 카드(ownerMenu) */}
               {/* /me/style 은 내 일반 트리를 고친다 → 관리자가 만든 교수님·특별 트리에서는 보이지 않게 */}
-              {!isSpecial && <Link href="/me/style" className="btn btn-ghost w-full"><span aria-hidden>✏️</span> 내 트리 수정하기</Link>}
+              {!isSpecial && (
+                <Link href="/me/style" className="btn btn-cream btn-lg btn-snow w-full"><LineIcon name="edit" />내 트리 수정하기</Link>
+              )}
               <ShareButtons url={p.shareUrl} title={p.tree.title} captureRef={captureRef} />
-              {!revealed && (
+              {!(revealed && count === 0) && (
                 <p className="text-center text-sm opacity-90">
-                  편지는 <b>12월 25일 0시</b>에 열려요. 친구들에게 트리를 공유해보세요!
+                  {revealed ? "장식을 눌러 편지를 읽어 보세요 💌" : <>편지는 <span className="text-postech-orange">12월 25일 0시</span>에 열려요</>}
                 </p>
               )}
-              {revealed && count > 0 && <p className="text-center text-sm">장식을 눌러 편지를 읽어보세요 💌</p>}
               {p.ownerMenu}
             </>
           ) : (

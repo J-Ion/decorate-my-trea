@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 26" preserveAspectRatio="none">
+  <!-- 버튼 위에 쌓인 눈 (D7). 버튼 위쪽에 position:absolute; left:-2px; top:-7px; width:calc(100% + 4px); height:26px 로 얹는다.
+       바탕 #F8FAFD, 그 위에 snow-grain-light.png(48px 타일), 가장자리 안쪽 4px에 snow-grain-dense.png. 그림자 drop-shadow(0 1.5px 1px rgba(13,24,49,.25)) -->
+  <path d="M6 13 C6 7 18 5 30 7 C42 2 60 3 72 7 C90 4 110 5 124 8 C140 3 168 2 184 7 C200 4 222 4 236 8 C252 3 278 3 292 7 C306 4 326 6 334 13 C336 17 330 17 322 16 C314 16 312 21 306 21 C298 21 300 16 290 16 L220 17 C212 17 212 24 204 24 C196 24 198 17 188 17 L120 16 C110 16 112 21 104 21 C96 21 98 16 88 16 L40 16 C30 16 32 23 24 23 C16 23 18 16 12 16 C6 16 6 15 6 13 Z" fill="#F8FAFD"/>
+</svg>

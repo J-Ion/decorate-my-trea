@@ -1,7 +1,5 @@
 "use client";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { findOrnament } from "@/lib/constants";
-import OrnamentIcon from "./OrnamentIcon";
 
 export type Letter = {
   id: string;
@@ -18,8 +16,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), texta
 export default function LetterModal({
   letter, onClose, onReport,
 }: { letter: Letter; onClose: () => void; onReport?: (id: string) => void }) {
-  const [opened, setOpened] = useState(false);
-  const orn = findOrnament(letter.ornament_type);
+  // 닫힌 봉투 → 열린 봉투 → 편지지 (D5). 연출을 다듬는 건 C8
+  const [stage, setStage] = useState<"closed" | "open" | "letter">("closed");
   const dialogRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const reported = useRef(false);
@@ -28,10 +26,10 @@ export default function LetterModal({
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
   useEffect(() => {
-    const t = setTimeout(() => setOpened(true), 450);
+    const timers = [setTimeout(() => setStage("open"), 450), setTimeout(() => setStage("letter"), 900)];
     const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && onCloseRef.current();
     window.addEventListener("keydown", onKey);
-    return () => { clearTimeout(t); window.removeEventListener("keydown", onKey); };
+    return () => { timers.forEach(clearTimeout); window.removeEventListener("keydown", onKey); };
   }, []);
 
   // 연 버튼 기억 → 창으로 포커스 → 닫히면 되돌리기. 신고했으면 그 장식은 곧 사라지므로 되돌리지 않는다
@@ -44,8 +42,8 @@ export default function LetterModal({
 
   // 봉투가 펼쳐지면 편지 제목("From. 닉네임")으로 — 스크린 리더가 제목부터 본문 순서로 읽는다
   useEffect(() => {
-    if (opened) headingRef.current?.focus();
-  }, [opened]);
+    if (stage === "letter") headingRef.current?.focus();
+  }, [stage]);
 
   function trapTab(e: KeyboardEvent) {
     if (e.key !== "Tab" || !dialogRef.current) return;
@@ -59,9 +57,10 @@ export default function LetterModal({
   }
 
   const date = new Date(letter.created_at).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
+  const confession = letter.is_confession;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/60 p-4" onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -69,32 +68,73 @@ export default function LetterModal({
         aria-label={`${letter.nickname}의 편지`}
         tabIndex={-1}
         onKeyDown={trapTab}
-        className="w-full max-w-sm outline-none"
+        className="w-full max-w-[360px] outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        {!opened ? (
-          <div className="pop-in mx-auto grid h-48 w-72 place-items-center rounded-2xl bg-[#f6e3c4] text-6xl shadow-2xl">
-            <span aria-hidden>✉️</span>
+        {stage !== "letter" ? (
+          // 봉투 (D5 public/letter/envelope-*.svg). 보내는 사람만 화면 코드가 쓴다 (docs/d5/README.md 글자 자리)
+          <div
+            key={stage}
+            className="pop-in relative w-full bg-contain bg-no-repeat"
+            style={{
+              aspectRatio: stage === "closed" ? "360 / 260" : "360 / 420",
+              backgroundImage: `url(/letter/envelope-${stage === "closed" ? "closed" : "open"}.svg)`,
+            }}
+          >
+            <p
+              aria-hidden
+              className="absolute truncate font-display leading-none text-[#3A3633]"
+              style={stage === "closed"
+                ? { left: "15%", right: "15%", bottom: pct(260 - 212, 260), textAlign: "center", fontSize: u(15) }
+                : { left: pct(76, 360), right: "12%", bottom: pct(420 - 222, 420), fontSize: u(17) }}
+            >
+              From. {letter.nickname}
+            </p>
             <span className="sr-only">편지 봉투를 여는 중</span>
           </div>
         ) : (
-          <div className="pop-in card max-h-[80dvh] overflow-y-auto p-6"
-            style={letter.is_confession ? { background: "#fff0f5" } : { background: "#fffaf0" }}>
-            <div className="mb-3 flex items-center gap-2">
-              <OrnamentIcon orn={orn} className="h-10 w-10 shrink-0" emojiClassName="text-xl" />
-              <div>
-                <h2 ref={headingRef} tabIndex={-1} className="font-display text-lg outline-none">From. {letter.nickname}</h2>
-                {letter.is_confession && <p className="text-xs text-pink-700"><span aria-hidden>💘 </span>고백 편지</p>}
+          <div className="pop-in">
+            {/* 편지지 (D5 letter.svg · 고백 편지는 letter-confession.svg). 글자 자리는 docs/d5/README.md, 360px 폭 기준 좌표를 비율로 */}
+            <div
+              className="relative w-full bg-contain bg-no-repeat text-[#3A3633]"
+              style={{ aspectRatio: "360 / 540", backgroundImage: `url(/letter/${confession ? "letter-confession" : "letter"}.svg)` }}
+            >
+              <div className="absolute flex flex-col" style={{ left: pct(50, 360), right: pct(50, 360), top: pct(confession ? 148 : 156, 540) }}>
+                {confession && (
+                  <p className="mb-[0.5em] flex w-max items-center gap-1 rounded-full bg-[#F8DCE7] px-2.5 py-0.5 font-bold text-[#8A0F4A]" style={{ fontSize: u(13) }}>
+                    <HeartIcon />고백 편지
+                  </p>
+                )}
+                <h2
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="truncate font-display leading-tight outline-none"
+                  style={{ fontSize: u(21), maxWidth: confession ? u(210) : undefined }}
+                >
+                  From. {letter.nickname}
+                </h2>
+                {/* 본문: 줄 간격 32px, 넘치면 이 칸만 스크롤. 스크롤되는 칸은 키보드로도 내릴 수 있게 Tab 으로 갈 수 있다 */}
+                <div
+                  tabIndex={0}
+                  aria-label="편지 본문"
+                  className="overflow-y-auto overscroll-contain whitespace-pre-wrap break-words"
+                  style={{
+                    marginTop: u(10),
+                    height: u(confession ? 192 : 224),
+                    fontSize: u(15),
+                    lineHeight: u(32),
+                    backgroundImage: `repeating-linear-gradient(transparent 0 calc(${u(32)} - 1px), ${confession ? "#EFD3DE" : "#E9DDC4"} calc(${u(32)} - 1px) ${u(32)})`,
+                    backgroundAttachment: "local",
+                  }}
+                >
+                  {letter.content}
+                </div>
+                <p className="text-right text-[#6B6661]" style={{ marginTop: u(10), fontSize: u(12) }}>{date}에 달린 편지</p>
               </div>
             </div>
-            <p className="whitespace-pre-wrap break-words text-[15px] leading-7"
-              style={{ backgroundImage: "repeating-linear-gradient(transparent 0 27px, #e8dcc8 27px 28px)" }}>
-              {letter.content}
-            </p>
-            <p className="mt-4 text-right text-xs text-slate-600">{date}에 달린 편지</p>
-            <div className="mt-4 flex items-center justify-between gap-2">
+            <div className="mt-3 flex items-center justify-between gap-2">
               {onReport ? (
-                <button type="button" className="min-h-11 px-1 text-xs text-slate-600 underline" onClick={() => {
+                <button type="button" className="min-h-11 px-1 text-xs text-white underline" onClick={() => {
                   if (confirm("이 편지를 숨기고 신고할까요?")) { reported.current = true; onReport(letter.id); }
                 }}>신고/숨기기</button>
               ) : <span />}
@@ -104,5 +144,22 @@ export default function LetterModal({
         )}
       </div>
     </div>
+  );
+}
+
+/** 360px 폭 편지지 기준 길이 → 화면 길이. 편지지 폭은 min(화면 폭 - 32px, 360px) (바깥 p-4) */
+function u(px: number) {
+  return `calc(${px} * min(1px, (100vw - 32px) / 360))`;
+}
+function pct(n: number, of: number) {
+  return `${(n / of) * 100}%`;
+}
+
+/** 고백 편지 라벨의 하트 (이모지 💘 대신, docs/d5) */
+function HeartIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-[1em] w-[1em] shrink-0" aria-hidden>
+      <path d="M8 14.2 6.9 13.2C3 9.7.5 7.4.5 4.6.5 2.3 2.3.5 4.6.5c1.3 0 2.5.6 3.4 1.6C8.9 1.1 10.1.5 11.4.5c2.3 0 4.1 1.8 4.1 4.1 0 2.8-2.5 5.1-6.4 8.6L8 14.2Z" fill="currentColor" />
+    </svg>
   );
 }

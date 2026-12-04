@@ -133,7 +133,7 @@ const CREATE_ERRORS: Record<string, string> = {
 const CREATE_FAILED = "트리를 만들지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promise<FormState> {
-  if (demoMode) return { error: "데모라 저장되지 않아요. 실서버에서는 허락 대기 트리로 만들어져요." };
+  if (demoMode) return { error: "데모라 저장되지 않아요. 실서버에서는 만들자마자 열린 트리가 돼요." };
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "로그인이 필요해요." };
@@ -143,7 +143,8 @@ export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promis
   const slugRaw = String(fd.get("slug") ?? "").trim().toLowerCase();
   const fixedSlug = /^[a-z0-9-]{4,40}$/.test(slugRaw) ? slugRaw : null;
 
-  // 0006 의 RPC 가 is_open = false(허락 대기)로 만들고, 만든 관리자를 트리 주인으로 둔다 (spec.md 3장·4.6).
+  // 0006 의 RPC 가 is_open = false 로 만들고, 만든 관리자를 트리 주인으로 둔다. 허락 받은 교수님만 만들기로 해서
+  // (spec.md 4.6, 2026-12-03) 만든 직후 admin_set_tree_open 으로 바로 연다 — DB 함수는 그대로 둔다.
   // 주소가 겹칠 때만(자동으로 만든 주소) 다른 주소로 다시 시도한다.
   for (let i = 0; i < 3; i++) {
     const { data, error } = await supabase.rpc("admin_create_special_tree", {
@@ -154,12 +155,17 @@ export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promis
       console.error("[actions] admin_create_special_tree", errorInfo(error));
       return { error: CREATE_FAILED };
     }
-    const r = (data ?? {}) as { ok?: boolean; error?: string };
+    const r = (data ?? {}) as { ok?: boolean; error?: string; id?: string };
     if (r.ok) {
+      // 열기만 실패하면 트리는 닫힌 채 남는다 → 목록에서 "다시 열기"로 열도록 알린다 (spec.md 2.3)
+      const { error: openError } = r.id
+        ? await supabase.rpc("admin_set_tree_open", { p_tree_id: r.id, p_open: true })
+        : { error: new Error("no id") };
+      if (openError) console.error("[actions] admin_set_tree_open after create", errorInfo(openError));
       revalidatePath("/admin");
       revalidatePath("/");
       revalidatePath("/professors");
-      redirect("/admin?tab=list&toast=created"); // 목록 탭에서 허락 대기로 보인다 (spec.md 2.3)
+      redirect(`/admin?tab=list&toast=${openError ? "created_closed" : "created"}`);
     }
     if (r.error !== "slug_taken" || fixedSlug) return { error: CREATE_ERRORS[r.error ?? ""] ?? CREATE_FAILED };
   }
@@ -241,14 +247,9 @@ export async function saveTreeStyle(_: FormState, fd: FormData): Promise<FormSta
 }
 
 // ---------- 관리자: 허락 받은 교수님 트리 열기·닫기 (spec.md 4.6) ----------
-const LIST_FILTERS = ["all", "wait", "open"];
-
 export async function adminSetTreeOpen(fd: FormData) {
   const open = fd.get("open") === "1";
-  // 보던 필터(허락 대기·트리 열림)로 돌아간다 (spec.md 2.3)
-  const filterRaw = String(fd.get("filter") ?? "");
-  const filter = LIST_FILTERS.includes(filterRaw) ? filterRaw : "";
-  const back = (toast: string) => `/admin?tab=list${filter ? `&filter=${filter}` : ""}&toast=${toast}`;
+  const back = (toast: string) => `/admin?tab=list&toast=${toast}`;
   if (demoMode) redirect(back("demo"));
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -299,13 +300,10 @@ export async function adminUpdateSpecialTree(_: EditFormState, fd: FormData): Pr
   }
   const r = (data ?? {}) as { ok?: boolean; error?: string };
   if (r.ok !== true) return fail(UPDATE_ERRORS[r.error ?? ""] ?? UPDATE_FAILED);
-  // 보던 필터로 돌아간다 (adminSetTreeOpen 과 같음, spec.md 2.3)
-  const filterRaw = String(fd.get("filter") ?? "");
-  const filter = LIST_FILTERS.includes(filterRaw) ? filterRaw : "";
   revalidatePath("/admin");
   revalidatePath("/professors");
   revalidatePath("/");
-  redirect(`/admin?tab=list${filter ? `&filter=${filter}` : ""}&toast=updated`);
+  redirect("/admin?tab=list&toast=updated");
 }
 
 // ---------- 관리자: 교수님 비밀 열람 링크 (spec.md 4.6, T9) ----------

@@ -1,6 +1,6 @@
 # D3 다시 그린 트리 (색깔별 트리 · 색깔별 배경 · 4단계)
 
-디자인팀이 일러스트레이터에서 다시 내보낸 원본 SVG 13개다 (배경 4 · 트리 4 · 단계 4 · 별 1). 지금 앱이 쓰는 `public/tree/*`는 아직 바꾸지 않았고, 이 파일들을 보고 레이어 파일로 옮기는 작업이 남아 있다 (아래 "옮길 때 확인할 것").
+디자인팀이 일러스트레이터에서 다시 내보낸 원본 SVG 13개다 (배경 4 · 트리 4 · 단계 4 · 별 1). C5에서 `node scripts/bake-tree.mjs`로 `public/tree/` 레이어(WebP)로 구워 앱에 반영했다 — 파일 표와 날짜별 단계는 `spec.md` 4.2. 원본을 고치면 스크립트를 다시 돌린다.
 
 ## 겹치는 방법
 
@@ -68,6 +68,6 @@
 - **전구:** `lv*.svg`에 전구 31개가 그려져 있고 외부 광선 필터(`outer-glow`)가 걸려 있다. 코드는 `bulbs.json` 24개 위치에 HTML로 그린다 (spec.md 4.2 C2). → 전구 원은 빼고, 전구 줄과 눈·선물만 옮기기.
 - **별:** `tree-*.svg`의 별과 `star.svg`에 `drop-shadow` 필터가 있다. → WebP로 구우면 해결. 별은 `star.webp`처럼 따로 구워 맨 위 레이어로.
 - **눈 필터:** `snow-3d`는 그룹의 알파만 보므로, 눈을 WebP로 구울 때 필터가 걸린 그룹째 구워야 한다. 필터 id도 접두어 대상이다. 점(`feTurbulence`)은 렌더링 크기에 따라 굵기·밀도가 달라질 수 있으므로 Chrome에서 600×740으로 굽고, 구운 결과를 디자인팀이 확인한다 (`preview.png`는 한 칸 300×370).
-- **바닥 눈:** `tree-*.svg`에 바닥에 쌓인 눈 더미가 들어 있어서 12/1 이전(lv1)에도 바닥 눈이 보인다. 트리 파일 안에 빈 `snow-light` 그룹도 남아 있다. 파일의 `#CBD4DA`는 원본 fill일 뿐이고 화면에는 `snow-3d`의 `#F4F7FA`와 푸른 점으로 보인다 (필터가 알파만 써서 fill을 바꿔도 색이 안 바뀐다).
+- **바닥 눈:** `tree-*.svg`에 바닥에 쌓인 눈 더미가 들어 있어서 12/1 이전(lv1)에도 바닥 눈이 보인다. (C5 확인: 트리 파일의 `1. snow-light` 그룹은 비어 있지 않고 큰 바닥 눈 더미다. 줄기 뒤에 있어서 `레이어 24`(줄기 앞)와 따로 `snow-ground-back.webp`·`snow-ground.webp`로 구웠다.) 파일의 `#CBD4DA`는 원본 fill일 뿐이고 화면에는 `snow-3d`의 `#F4F7FA`와 푸른 점으로 보인다 (필터가 알파만 써서 fill을 바꿔도 색이 안 바뀐다).
 - **id:** 파일마다 `tier-*`·`star`·`trunk`·`outer-glow-*`·`_무제_그라디언트_*`를 같이 쓴다. SVG를 한 화면에 인라인으로 넣을 거면 접두어 붙이기.
 - **색 id (확정, spec.md 4.7):** 트리 `tree-green`·`tree-beige`·`tree-cream`·`tree-gray` = `tree_color` `green`·`beige`·`cream`·`gray`. 배경 `bg-navy`·`bg-green`·`bg-magenta`·`bg-charcoal` = `theme` `classic`·`forest`·`magenta`·`charcoal` (`THEMES[].bg`에 그라데이션 값이 들어 있음). 예전 id는 `lib/constants.ts`의 `artAs`가 가리키는 그림으로 그린다.

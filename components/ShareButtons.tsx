@@ -1,35 +1,38 @@
 "use client";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import {
-  COPY_FAILED_MESSAGE, STORY_COPY_FAILED_MESSAGE, STORY_DOWNLOAD_MESSAGE, STORY_SHARE_COPY_FAILED_MESSAGE, STORY_SHARE_MESSAGE,
-  copyLink, createStoryFile, downloadImage, shareLink, shareStoryImage, storyFileName,
+  COPY_FAILED_MESSAGE, STORY_COPY_FAILED_MESSAGE, STORY_SAVE_MESSAGE, STORY_SHARE_COPY_FAILED_MESSAGE, STORY_SHARE_MESSAGE,
+  copyLink, createStoryFile, shareLink, shareStoryImage,
 } from "@/lib/share";
+import LineIcon from "@/components/LineIcon";
 
 type Target = "copy" | "kakao" | "instagram";
 
 /**
- * 내 트리 아래: [인스타 스토리] [공유하기] 나란히, 공유하기는 아래에서 올라오는 공유 창
- * (링크 복사 · 카카오톡 · 인스타그램 DM) — spec.md 3장 "내 트리 아래", F12.
+ * 내 트리 아래: [내 트리 링크 공유하기] 위, [스토리용 이미지 저장] 아래 (D7, F1). 공유하기는 아래에서 올라오는 공유 창
+ * (링크 복사 · 카카오톡 · 인스타그램 DM) — spec.md 3장 "공유 창", F12.
  * 카카오톡·인스타 DM은 앱 연동 없이 휴대폰 공유 시트로 넘기고, 없으면 링크를 복사해 붙여넣기를 안내한다.
  * 인스타 스토리(C7): 기존 '스토리 저장' 캐처 영역(보고 있는 트리)을 그대로 PNG로 만들어 → 내 트리 링크를 복사
- * → 기기 공유 시트로 넘기고, 공유 시트가 없거나 취소되면 이미지를 저장한 뒤 "링크 스티커로 붙여넣기"를 안내한다.
+ * → 기기 공유 시트로 넘기고, 공유 시트가 없거나 취소되면 이미지를 화면에 띄워 길게 눌러 저장하게 한다 (spec.md 1.1 스토리 이미지).
+ * 인앱 브라우저는 <a download>를 조용히 무시하므로 내려받기에 기대지 않는다.
  */
 export default function ShareButtons({ url, title, captureRef }: { url: string; title: string; captureRef?: RefObject<HTMLElement | null> }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false); // 스토리 이미지를 만드는 동안 버튼을 잠근다
+  const [preview, setPreview] = useState<string | null>(null); // 공유 시트를 못 쓸 때 길게 눌러 저장할 이미지 (object URL)
   const [copyFailed, setCopyFailed] = useState(false); // 복사가 막힌 브라우저: 길게 눌러 복사할 주소를 남겨 둔다
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const firstRef = useRef<HTMLButtonElement>(null);
   const shareBtnRef = useRef<HTMLButtonElement>(null);
   useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const say = (m: string) => {
     clearTimeout(timer.current);
     setMsg(m);
     if (m === COPY_FAILED_MESSAGE || m === STORY_COPY_FAILED_MESSAGE) setCopyFailed(true);
-    // 안내가 긴 문구는 읽을 시간을 더 준다
-    const long = m.length > 30;
-    timer.current = setTimeout(() => setMsg(null), long ? 6000 : 2500);
+    // 복사 실패는 4초, 그 밖에 긴 안내는 읽을 시간을 더 준다
+    timer.current = setTimeout(() => setMsg(null), m === COPY_FAILED_MESSAGE ? 4000 : m.length > 30 ? 6000 : 2500);
   };
 
   // 공유 창: 열리면 첫 버튼으로 포커스, Esc로 닫고 공유하기 버튼으로 돌아간다
@@ -71,14 +74,15 @@ export default function ShareButtons({ url, title, captureRef }: { url: string; 
     else if (r === "copy_failed") say(COPY_FAILED_MESSAGE);
   }
 
-  // 인스타 스토리: 기존 스토리 캐처 영역을 PNG로 → 링크 복사 → 공유 시트 → (안 되면) 이미지 저장
+  // 인스타 스토리: 기존 스토리 캡처 영역을 PNG로 → 링크 복사 → 공유 시트 → (안 되면) 이미지를 띄워 길게 눌러 저장
   async function shareStory() {
     const node = captureRef?.current;
     if (!node || busy) return;
     setBusy(true);
     setCopyFailed(false);
+    setPreview(null);
     try {
-      const file = await createStoryFile(node, storyFileName(url));
+      const file = await createStoryFile(node);
       const copied = (await copyLink(url)) === "copied";
       const r = await shareStoryImage(file, title, url);
       if (r === "shared") {
@@ -90,9 +94,9 @@ export default function ShareButtons({ url, title, captureRef }: { url: string; 
         }
         return;
       }
-      // 데스크톱·공유 시트 없음·사용자가 닫음: 이미지를 저장해 직접 올릴 수 있게 한다
-      downloadImage(file);
-      say(copied ? STORY_DOWNLOAD_MESSAGE : STORY_COPY_FAILED_MESSAGE);
+      // 공유 시트 없음(인앱 브라우저·PC)·사용자가 닫음: 이미지를 띄워 길게 눌러(PC는 눌러서) 저장하게 한다
+      setPreview(URL.createObjectURL(file));
+      say(copied ? STORY_SAVE_MESSAGE : STORY_COPY_FAILED_MESSAGE);
     } catch {
       say("스토리 이미지를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요");
     } finally {
@@ -104,21 +108,26 @@ export default function ShareButtons({ url, title, captureRef }: { url: string; 
 
   return (
     <div className="relative flex w-full flex-col gap-2">
-      <div className={`grid gap-2 ${captureRef ? "grid-cols-2" : "grid-cols-1"}`}>
+      {/* D7: 내 트리 링크 공유하기(Red) 위, 스토리용 이미지 저장(크림) 아래 — 둘 다 눈 얹은 버튼 */}
+      <div className="flex flex-col gap-3">
+        <button ref={shareBtnRef} type="button" className="btn btn-primary btn-lg btn-snow w-full" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
+          <LineIcon name="link" />내 트리 링크 공유하기
+        </button>
         {captureRef && (
-          <button
-            type="button" className="btn btn-light w-full !px-2" onClick={shareStory} disabled={busy}
-            aria-label="인스타 스토리로 공유 (스토리 이미지를 만들고 내 트리 링크를 복사해요)"
-          >
-            <span aria-hidden>📸</span> {busy ? "만드는 중…" : "인스타 스토리"}
+          <button type="button" className="btn btn-cream btn-lg btn-snow w-full" onClick={shareStory} disabled={busy}>
+            <LineIcon name="camera" />{busy ? "만드는 중…" : "스토리용 이미지 저장"}
           </button>
         )}
-        <button ref={shareBtnRef} type="button" className="btn btn-primary w-full !px-2" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
-          <span aria-hidden>🔗</span> 공유하기
-        </button>
       </div>
       <p role="status" className={msg ? "pop-in text-center text-sm" : "sr-only"}>{msg ?? ""}</p>
       {copyFailed && <p className="select-all break-all rounded-lg bg-white/10 px-3 py-2.5 text-center text-sm">{url}</p>}
+      {preview && (
+        // PC는 눌러서 내려받고, 휴대폰·인앱 브라우저는 그림을 길게 눌러 사진에 저장한다
+        <a href={preview} download="postech-tree-story.png" className="mx-auto block w-2/3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 방금 만든 이미지(object URL)라 최적화 대상이 아님 */}
+          <img src={preview} alt="스토리용 트리 이미지. 길게 눌러 저장해 주세요" className="w-full rounded-xl shadow-lg" />
+        </a>
+      )}
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={close}>

@@ -5,9 +5,8 @@ import { DEPARTMENTS, THEMES, type ThemeId } from "@/lib/constants";
 
 // /admin "교수님 목록"의 "정보 수정" (spec.md 3장, 0007).
 // 주소(slug)는 바꿀 수 없다 — 교수님 열람 링크가 /t/<slug>?key=… 라서 주소가 바뀌면 링크가 깨진다.
-export default function AdminEditForm({ tree, filter }: {
+export default function AdminEditForm({ tree }: {
   tree: { id: string; title: string; owner_name: string; theme: string; department: string | null; description: string | null };
-  filter: string;
 }) {
   const [state, action, pending] = useActionState(adminUpdateSpecialTree, undefined);
   // 저장에 실패하면 보낸 값으로 다시 채운다 (React 19 는 액션 뒤 폼을 defaultValue 로 되돌린다)
@@ -22,7 +21,6 @@ export default function AdminEditForm({ tree, filter }: {
   return (
     <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="tree_id" value={tree.id} />
-      <input type="hidden" name="filter" value={filter} />
       {state?.error && (
         <div role="alert" className="rounded-xl border border-red-300 bg-red-50 px-3 py-2.5 text-sm text-red-700">{state.error}</div>
       )}

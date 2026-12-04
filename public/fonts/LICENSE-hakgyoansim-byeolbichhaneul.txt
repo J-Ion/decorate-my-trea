@@ -1,0 +1,12 @@
+학교안심 별빛하늘 (Hakgyoansim Byeolbichhaneul) Bold
+- 저작권: KERIS (한국교육학술정보원). 디자인: 헤움디자인 (허원준)
+- 교육부·17개 시도교육청·KERIS가 공모로 도입한 학교안심 글꼴. 라이선스: OFL (Open Font License)
+- 배포처 라이선스 요약 (2026-12-03 확인):
+  인쇄 · 웹사이트 · 포장지 · 영상 · 임베딩(웹사이트 및 프로그램 서버 내 폰트 탑재) · BI/CI 사용 가능
+  OFL: 폰트 파일 수정·복제·배포 가능. 단, 폰트 파일의 유료 판매는 금지
+- 공식: https://www.keris.or.kr/
+
+이 폴더의 hakgyoansim-byeolbichhaneul-b.woff2 는 원본 "Hakgyoansim Byeolbichhaneul TTF B.ttf"(Version 1.00)에서
+KS X 1001 완성형 한글 2,350자 + 영문·숫자·기호만 남겨 WOFF2로 줄인 파일이다 (scripts/subset-font.py).
+이 파일을 따로 팔지 않는다.
+라이선스 전문(OFL 1.1)은 같은 폴더의 OFL-hakgyoansim-byeolbichhaneul.txt 에 있다 (OFL 2번 조건: 배포하는 사본에 라이선스 전문을 함께 둔다).

@@ -4,7 +4,7 @@ import OwnerMenu from "@/components/OwnerMenu";
 import TreeView from "@/components/TreeView";
 import { demoMode, getIsRevealed, getLetters, getLettersByReadKey, getOrnaments, getProfile, getRevealAt, getTreeBySlug, getUser } from "@/lib/data";
 import { getSeason, parseForcedDday, TOTAL_BULBS } from "@/lib/season";
-import { SITE_URL } from "@/lib/constants";
+import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -21,10 +21,14 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
   const tree = await getTreeBySlug(slug);
   if (!tree) return { title: "트리를 찾을 수 없어요" };
   const title = `${tree.owner_name}님의 크리스마스 트리 🎄`;
-  const description = `${tree.title} — 익명으로 편지를 달아주세요! 편지는 12월 25일에 열려요.`;
+  const description = `${tree.title}에 익명 편지를 달아 주세요. 편지는 12월 25일 0시에 열려요.`;
   // OG 주소에는 키를 넣지 않는다. 키가 붙은 주소는 검색에 잡히지 않게 (spec.md 4.6)
+  // 여기서 openGraph·twitter 를 정하면 루트의 것(app/opengraph-image.png 포함)이 통째로 바뀐다.
+  // 그래서 같은 이미지·siteName·type 을 다시 적는다 (spec.md 5.1 "링크 미리보기", F2)
   return {
-    title, description, openGraph: { title, description, url: `${SITE_URL}/t/${slug}` },
+    title, description,
+    openGraph: { title, description, url: `${SITE_URL}/t/${slug}`, siteName: SITE_NAME, locale: "ko_KR", type: "website", images: [OG_IMAGE] },
+    twitter: { card: "summary_large_image", title, description, images: [OG_IMAGE] },
     // 다른 사이트로 이동·리소스 요청 시 키가 든 주소가 Referer 로 새지 않게 (오래된 인앱 WebView 기본값 대비)
     ...(readKeyParam(key) ? { robots: { index: false, follow: false }, referrer: "no-referrer" as const } : {}),
   };

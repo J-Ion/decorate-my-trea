@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import InAppNotice from "@/components/InAppNotice";
 import LoginButtons from "@/components/LoginButtons";
 import Snow from "@/components/Snow";
-import { demoMode, getUser } from "@/lib/data";
+import TreeScene from "@/components/TreeScene";
+import { demoMode, getRevealAt, getUser } from "@/lib/data";
+import { getSeason } from "@/lib/season";
 import { safeNext as toSafeNext } from "@/lib/safe-next";
 
 export const dynamic = "force-dynamic";
@@ -13,9 +15,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next, error } = await searchParams;
   const safeNext = toSafeNext(next);
   if (await getUser()) redirect(safeNext);
+  const season = getSeason(Date.now(), await getRevealAt());
 
   return (
-    <main className="relative flex min-h-dvh flex-col" style={{ background: "linear-gradient(#0f2a44,#1c4566)" }}>
+    <main className="relative flex min-h-dvh flex-col" style={{ background: "linear-gradient(#0d1831, #18294a)" }}>
       <Snow />
       <header className="relative z-10 mx-auto flex h-14 w-full max-w-sm items-center px-4">
         <SiteLogo />
@@ -29,7 +32,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </div>
         )}
 
-        <p className="mt-6 text-6xl" aria-hidden>🎄</p>
+        {/* 작은 트리 + 포닉스 (D7 로그인, TreeScene 이 포닉스까지 그린다). 장식 없이 그림만, 눌리지 않는다 */}
+        <div className="mx-auto mt-4 w-[170px]" inert aria-hidden>
+          <TreeScene theme="classic" ornaments={[]} season={season} lockedIcons />
+        </div>
         <h1 className="font-display mt-3 text-3xl">내 트리 만들기</h1>
         <p className="mt-2 text-sm leading-6 opacity-85">로그인은 트리 주인만 하면 돼요.<br />편지를 쓰는 친구들은 로그인 없이<br />익명으로 쓸 수 있어요!</p>
         {demoMode && <p className="mt-3 rounded-xl bg-yellow-300 p-2 text-xs text-black">데모 모드: 버튼을 누르면 이 브라우저에서만 가짜로 로그인돼요. <Link className="underline" href="/t/demo">데모 트리 보기</Link></p>}

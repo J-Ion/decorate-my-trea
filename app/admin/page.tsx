@@ -19,18 +19,12 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-const FILTERS = [
-  { id: "all", label: "전체" },
-  { id: "wait", label: "허락 대기" },
-  { id: "open", label: "트리 열림" },
-] as const;
-type FilterId = (typeof FILTERS)[number]["id"];
-
 // 액션이 /admin?toast=… 로 보내면 화면 아래 알림 (spec.md 5.1)
 const TOASTS: Record<string, string> = {
-  created: "교수님 트리를 허락 대기로 만들었어요",
+  created: "교수님 트리를 만들었어요. 바로 열렸어요",
+  created_closed: "트리는 만들었지만 열지 못했어요. 목록에서 다시 열기를 눌러 주세요",
   updated: "교수님 트리 정보를 고쳤어요",
-  opened: "트리를 열었어요",
+  opened: "트리를 다시 열었어요",
   closed: "트리를 닫았어요",
   link_issued: "열람 링크를 만들었어요. 복사해서 교수님께 보내 주세요",
   restored: "편지를 되살렸어요",
@@ -39,7 +33,7 @@ const TOASTS: Record<string, string> = {
   demo: "데모라 저장되지 않아요",
 };
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; filter?: string; toast?: string }> }) {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; toast?: string }> }) {
   const user = await getUser();
   if (!user) redirect(loginPath("/admin"));
   const profile = await getProfile();
@@ -56,18 +50,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const { tab: rawTab, filter: rawFilter, toast } = await searchParams;
+  const { tab: rawTab, toast } = await searchParams;
   const tab: TabId = TABS.some((t) => t.id === rawTab) ? (rawTab as TabId) : "make";
-  const filter: FilterId = FILTERS.some((f) => f.id === rawFilter) ? (rawFilter as FilterId) : "all";
 
   // 신고 건수는 탭 이름에 보여 늘 조회한다
   const [reports, trees] = await Promise.all([
     getReportedLetters(),
     tab === "list" ? getAdminSpecialTrees() : Promise.resolve([]),
   ]);
-  const professors = trees
-    .filter((t) => t.kind === "professor" && (filter === "all" || (filter === "open") === t.is_open))
-    .sort((a, b) => b.like_count - a.like_count);
+  // 최근 만든 순 (D7, spec.md 4.6): admin_list_special_trees 는 만든 순서대로 주므로 뒤집는다.
+  // 허락 대기 흐름이 없어져 관심 수·상태 거르기는 보이지 않는다
+  const professors = trees.filter((t) => t.kind === "professor").reverse();
 
   return (
     <main className="mx-auto min-h-dvh max-w-md">
@@ -93,7 +86,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <div className="px-4 py-5">
         {tab === "make" && (
           <section aria-label="교수님 트리 만들기">
-            <p className="mb-3 text-sm opacity-80">홈의 &lsquo;교수님께 마음 전하기&rsquo;에 보일 트리를 만들어요.</p>
+            <p className="mb-3 text-sm leading-6 opacity-85">허락을 받은 교수님만 트리를 만들어요. 만든 트리는 바로 열려 학생들이 편지를 쓸 수 있어요.</p>
             <div className="card p-4"><AdminCreateForm /></div>
           </section>
         )}
@@ -102,63 +95,48 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <section aria-label="교수님 목록" className="flex flex-col gap-2.5">
             <div className="flex items-baseline justify-between">
               <h2 className="font-display text-xl">교수님 목록</h2>
-              <span className="text-xs opacity-75">관심 많은 순</span>
+              <span className="text-xs opacity-75">최근 만든 순</span>
             </div>
-            <nav aria-label="상태로 거르기" className="flex gap-2">
-              {FILTERS.map((f) => (
-                <Link
-                  key={f.id} href={`/admin?tab=list&filter=${f.id}`} aria-current={f.id === filter ? "page" : undefined}
-                  className={`flex min-h-10 items-center rounded-full px-3.5 text-sm ${f.id === filter ? "bg-white font-bold text-slate-900" : "border border-white/40"}`}
-                >
-                  {f.label}
-                </Link>
-              ))}
-            </nav>
+            <p className="text-sm leading-6 opacity-85">허락을 받은 교수님만 트리를 만들어요. 만든 트리는 바로 열려 학생들이 편지를 쓸 수 있어요.</p>
             {professors.length === 0 && (
-              <p className="rounded-xl border border-dashed border-white/40 p-4 text-center text-sm opacity-80">
-                {filter === "all" ? "아직 교수님 트리가 없어요" : "해당하는 교수님이 없어요"}
-              </p>
+              <p className="rounded-xl border border-dashed border-white/40 p-4 text-center text-sm opacity-80">아직 교수님 트리가 없어요</p>
             )}
             {professors.map((t) => (
               <div key={t.id} className="card flex flex-col gap-3 px-4 py-3.5">
                 <div className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold">{t.owner_name}</p>
-                    <p className="truncate text-xs text-slate-500">
-                      {[DEPARTMENTS.find((d) => d.id === t.department)?.name, `편지 ${t.is_open ? `${t.letter_count}통` : "-"}`].filter(Boolean).join(" · ")}
+                    <p className="truncate text-xs text-ink-muted">
+                      {[DEPARTMENTS.find((d) => d.id === t.department)?.name, `편지 ${t.letter_count}통`].filter(Boolean).join(" · ")}
                     </p>
                   </div>
-                  <span className="flex shrink-0 items-center gap-1 text-sm font-bold" aria-label={`관심 ${t.like_count}`}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
-                    {t.like_count}
-                  </span>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${t.is_open ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
-                    {t.is_open ? "트리 열림" : "허락 대기"}
-                  </span>
+                  {/* 닫힌 트리(철회, 또는 결정 전 허락 대기)만 표시한다 (spec.md 4.6) */}
+                  {!t.is_open && <span className="shrink-0 rounded-full bg-slate-200 px-2.5 py-1 text-xs text-ink">닫힘</span>}
                 </div>
-                <div className="grid gap-2">
-                  {t.is_open ? (
-                    <Link href={`/t/${t.slug}`} className="flex min-h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-bold">트리 보기</Link>
-                  ) : (
-                    <form action={adminSetTreeOpen}>
-                      <input type="hidden" name="tree_id" value={t.id} />
-                      <input type="hidden" name="open" value="1" />
-                      <input type="hidden" name="filter" value={filter} />
-                      <ConfirmSubmitButton
-                        confirm={`${t.owner_name}께 허락을 받았나요? 트리를 열면 누구나 편지를 쓸 수 있어요.`}
-                        pendingLabel="여는 중…" className="btn btn-primary w-full whitespace-nowrap !px-2 !py-2 text-[13px]"
-                      >
-                        허락 받음 · 트리 열기
-                      </ConfirmSubmitButton>
-                    </form>
-                  )}
+                <div className="grid grid-cols-2 gap-2">
+                  {/* 닫힌 트리는 주인(만든 관리자)·관리자만 주소로 볼 수 있다 (spec.md 4.6) */}
+                  <Link href={`/t/${t.slug}`} className="flex min-h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-bold">트리 보기</Link>
+                  {/* 허락 철회 = 트리 닫기, 실수로 닫았으면 다시 열기 (spec.md 4.6, admin_set_tree_open) */}
+                  <form action={adminSetTreeOpen}>
+                    <input type="hidden" name="tree_id" value={t.id} />
+                    <input type="hidden" name="open" value={t.is_open ? "0" : "1"} />
+                    <ConfirmSubmitButton
+                      confirm={t.is_open
+                        ? `${t.owner_name} 트리를 닫을까요? 학생에게는 없는 트리가 되고 편지도 쓸 수 없어요. 달린 편지는 남고, 다시 열 수 있어요.`
+                        : `${t.owner_name} 트리를 다시 열까요? 학생들이 다시 편지를 쓸 수 있어요.`}
+                      pendingLabel={t.is_open ? "닫는 중…" : "여는 중…"}
+                      className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
+                    >
+                      {t.is_open ? "트리 닫기" : "다시 열기"}
+                    </ConfirmSubmitButton>
+                  </form>
                   {/* 정보 수정: 0007 admin_update_special_tree (spec.md 3장) — 주소는 바꿀 수 없다 */}
-                  <details>
+                  <details className="col-span-2">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center rounded-xl border border-slate-300 text-sm font-bold [&::-webkit-details-marker]:hidden">
                       정보 수정
                     </summary>
                     <div className="mt-2 rounded-xl border border-slate-200 bg-white p-3">
-                      <AdminEditForm tree={t} filter={filter} />
+                      <AdminEditForm tree={t} />
                     </div>
                   </details>
                 </div>

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Gowun_Dodum, Jua } from "next/font/google";
+import { Grandiflora_One } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { WebAnalytics } from "@/components/WebAnalytics";
@@ -26,30 +27,33 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   // maximumScale 은 두지 않는다: 핀치 확대를 막으면 저시력 사용자가 글자를 키울 수 없다 (WCAG 1.4.4)
-  themeColor: "#0f2a44",
+  themeColor: "#0d1831",
 };
 
-// 빌드할 때 내려받아 우리 도메인에서 서빙한다 (자체 호스팅, 인앱 브라우저에서 외부 요청 없음).
+// 글꼴 (spec.md 1.1, 6장 결정, F1): 본문 Grandiflora One, 제목 학교안심 별빛하늘 Bold. 둘 다 자체 호스팅.
+// Grandiflora One 은 빌드할 때 내려받아 우리 도메인에서 서빙한다 (인앱 브라우저에서 외부 요청 없음).
 // 한글 글리프는 unicode-range로 나뉜 파일이 필요할 때만 받아지므로 preload는 끈다.
-const gowunDodum = Gowun_Dodum({
+// 굵기는 400 하나뿐이라 굵게 흉내 내지 않는다(globals.css font-synthesis-weight) — 강조는 제목 글꼴·크기로 한다.
+const grandiflora = Grandiflora_One({
   weight: "400",
   subsets: ["latin"],
   display: "swap",
   preload: false,
-  variable: "--font-gowun-dodum",
+  variable: "--font-grandiflora",
 });
 
-const jua = Jua({
-  weight: "400",
-  subsets: ["latin"],
+// 별빛하늘은 Google Fonts에 없어 완성형 2,350자로 줄인 파일(약 73KB, scripts/subset-font.py)을 둔다.
+// 범위 밖 글자는 --font-display 다음 글꼴(Grandiflora One)로 보인다.
+const byeolbit = localFont({
+  src: "../public/fonts/hakgyoansim-byeolbichhaneul-b.woff2",
+  weight: "700",
   display: "swap",
-  preload: false,
-  variable: "--font-jua",
+  variable: "--font-byeolbit",
 });
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className={`${gowunDodum.variable} ${jua.variable}`}>
+    <html lang="ko" className={`${grandiflora.variable} ${byeolbit.variable}`}>
       <body className="min-h-dvh antialiased">
         {children}
         {analyticsOn && <WebAnalytics />}

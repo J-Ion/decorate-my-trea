@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { COPY_FAILED_MESSAGE, copyLink, shareLink } from "@/lib/share";
+import LineIcon from "@/components/LineIcon";
 
 type Target = "copy" | "kakao" | "instagram";
 
 /**
- * 내 트리 아래: [스토리용 이미지 저장] [공유하기] 나란히, 공유하기는 아래에서 올라오는 공유 창
- * (링크 복사 · 카카오톡 · 인스타그램 DM) — spec.md 3장 "내 트리 아래", F12.
+ * 내 트리 아래: [내 트리 링크 공유하기] 위, [스토리용 이미지 저장] 아래 (D7, F1). 공유하기는 아래에서 올라오는 공유 창
+ * (링크 복사 · 카카오톡 · 인스타그램 DM) — spec.md 3장 "공유 창", F12.
  * 카카오톡·인스타 DM은 앱 연동 없이 휴대폰 공유 시트로 넘기고, 없으면 링크를 복사해 붙여넣기를 안내한다.
  */
 export default function ShareButtons({ url, title, captureRef }: { url: string; title: string; captureRef?: RefObject<HTMLElement | null> }) {
@@ -83,13 +84,16 @@ export default function ShareButtons({ url, title, captureRef }: { url: string; 
 
   return (
     <div className="relative flex w-full flex-col gap-2">
-      <div className={`grid gap-2 ${captureRef ? "grid-cols-2" : "grid-cols-1"}`}>
-        {captureRef && (
-          <button type="button" className="btn btn-light w-full !px-2" onClick={saveImage}><span aria-hidden>📸</span> 스토리용 이미지 저장</button>
-        )}
-        <button ref={shareBtnRef} type="button" className="btn btn-primary w-full !px-2" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
-          <span aria-hidden>🔗</span> 공유하기
+      {/* D7: 내 트리 링크 공유하기(Red) 위, 스토리용 이미지 저장(크림) 아래 — 둘 다 눈 얹은 버튼 */}
+      <div className="flex flex-col gap-3">
+        <button ref={shareBtnRef} type="button" className="btn btn-primary btn-lg btn-snow w-full" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
+          <LineIcon name="link" />내 트리 링크 공유하기
         </button>
+        {captureRef && (
+          <button type="button" className="btn btn-cream btn-lg btn-snow w-full" onClick={saveImage}>
+            <LineIcon name="camera" />스토리용 이미지 저장
+          </button>
+        )}
       </div>
       <p role="status" className={msg ? "pop-in text-center text-sm" : "sr-only"}>{msg ?? ""}</p>
       {copyFailed && <p className="select-all break-all rounded-lg bg-white/10 px-3 py-2.5 text-center text-sm">{url}</p>}

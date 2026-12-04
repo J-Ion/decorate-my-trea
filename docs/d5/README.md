@@ -2,7 +2,7 @@
 
 - 디자인 캔버스: [D5 편지지·봉투](https://claude.ai/artifact/BUuQNhTky14a1ajZ3C6ifZ) (편지지 기본 · 고백 편지 변형 · 봉투 닫힘 · 봉투 열림). 팀이 열려면 캔버스 주인이 Share에서 공유해야 한다.
 - 레퍼런스: 줄무늬 테두리 + 크림 종이 + 소인 + 우표 + 솔가지 + 금별이 있는 크리스마스 편지지. 확정 트리(D3)처럼 그라데이션에 은은한 grain을 얹었다.
-- 다시 만들기: `python3 scripts/gen-letter.py public/letter` (캔버스와 같은 값으로 SVG 4장을 만든다)
+- 다시 만들기: `python3 scripts/gen-letter.py public/letter` (캔버스와 같은 값으로 SVG 4장을 만든다). 그다음 `node scripts/bake-letter.mjs`로 화면이 쓰는 WebP 4장을 다시 굽는다 (C8, 움직이는 동안 SVG grain 필터가 무거워서)
 
 ![미리보기](./preview.png)
 

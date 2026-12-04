@@ -83,9 +83,11 @@ type Props = {
   lockedIcons?: boolean;
   /** 트리 색 id (trees.tree_color). 없거나 모르는 id면 theme의 트리 색 (spec.md 2.2·4.7) */
   treeColor?: string | null;
+  /** 스토리 이미지용 정지 화면 (C7 StoryCard): 움직임·버튼 없이 그림만 */
+  still?: boolean;
 };
 
-export default function TreeScene({ theme, ornaments, season, onOrnamentClick, starMode = "normal", crying, lockedIcons, treeColor }: Props) {
+export default function TreeScene({ theme, ornaments, season, onOrnamentClick, starMode = "normal", crying, lockedIcons, treeColor, still }: Props) {
   const [ponixRed, setPonixRed] = useState(false);
   const [ponixHop, setPonixHop] = useState(0);
   const [starClicks, setStarClicks] = useState(0);
@@ -143,7 +145,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
   }
 
   return (
-    <div className="relative mx-auto aspect-[300/370] w-full max-w-[380px] select-none">
+    <div inert={still} className={`relative mx-auto aspect-[300/370] w-full max-w-[380px] select-none ${still ? "tree-still" : ""}`}>
       {/* 트리 그림 레이어 (spec.md 4.2 "트리 그림 파일"의 겹치는 순서). 필터는 모두 구워 넣은 WebP 라 화면에서 그리지 않는다 (C2) */}
       {stage >= 2 && <Layer src="snow-ground-back.webp" />}
       <Layer src={`tree-${art.tree}.webp`} />
@@ -233,7 +235,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
 
 
       {/* 포닉스 (탭하면 레드 트리) */}
-      <button
+      {!still && <button
         type="button"
         onClick={onPonix}
         aria-label={ponixRed ? "포닉스 (누르면 원래 트리로)" : "포닉스 (누르면 포스텍 레드 트리로 변신)"}
@@ -241,7 +243,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
         className="absolute bottom-[1%] left-[2%] min-h-11 w-[16%] min-w-11"
       >
         <span key={ponixHop} className={`block ${ponixHop ? "ponix-hop" : ""}`}><Ponix tap={ponixRed} /></span>
-      </button>
+      </button>}
 
       {sleigh && <div aria-hidden className="sleigh pointer-events-none fixed left-0 top-[18%] z-50 text-5xl">🦌🦌🛷🎅</div>}
       {toast && (

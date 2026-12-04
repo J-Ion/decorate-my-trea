@@ -4,8 +4,9 @@ import SiteLogo from "@/components/SiteLogo";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
 import { useRouter } from "next/navigation";
 import TreeScene, { SLOTS_PER_PAGE, themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
-import LetterModal, { type Letter } from "@/components/LetterModal";
+import LetterModal, { preloadLetterArt, type Letter } from "@/components/LetterModal";
 import ShareButtons from "@/components/ShareButtons";
+import StoryCard from "@/components/StoryCard";
 import LineIcon from "@/components/LineIcon";
 import Countdown from "@/components/Countdown";
 import Snow from "@/components/Snow";
@@ -68,9 +69,8 @@ export default function TreeView(p: Props) {
   // 신고 등으로 장식이 줄어 페이지 수가 줄어도 범위를 벗어나지 않게 한다.
   const page = Math.min(picked?.page ?? (p.justAdded ? pages - 1 : 0), pages - 1);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
-  const [open, setOpen] = useState<Letter | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const captureRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [crying, setCrying] = useState(p.egg === "cry");
   useEffect(() => {
@@ -83,7 +83,14 @@ export default function TreeView(p: Props) {
     () => base.map((o, i) => ({ ...o, isNew: p.justAdded && i === base.length - 1 })),
     [base, p.justAdded],
   );
-  const letterMap = useMemo(() => new Map((p.letters ?? []).map((l) => [l.id, l])), [p.letters]);
+  // 방금 숨긴 편지: 새로 고침이 끝나기 전에 이어 읽기로 다시 보이지 않게 바로 뺀다
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
+  const letterMap = useMemo(() => new Map((p.letters ?? []).filter((l) => !hiddenIds.includes(l.id)).map((l) => [l.id, l])), [p.letters, hiddenIds]);
+  // 이어 읽기 목록 (C8): 트리의 장식 순서(모든 페이지)에서 서버가 준 letters 에 있는 것만. 열람 권한은 서버·DB가 이미 판단했다
+  const readable = useMemo(() => base.flatMap((o) => letterMap.get(o.id) ?? []), [base, letterMap]);
+  const openIndex = openId === null ? -1 : readable.findIndex((l) => l.id === openId);
+  const openIdRef = useRef<string | null>(null);
+  useEffect(() => { openIdRef.current = openId; }, [openId]);
   const isSpecial = p.tree.kind !== "user";
   // 허락 대기 트리(is_open = false)에는 편지를 쓸 수 없다 (spec.md 4.6). 주인·관리자가 미리 보는 화면에서도
   // "편지 쓰기" 버튼을 숨긴다 — 버튼이 보여 쓴 편지는 submit_letter 가 거부해 사라진다.
@@ -92,6 +99,9 @@ export default function TreeView(p: Props) {
   // 편지를 읽을 수 있는 화면: 주인 또는 교수님 열람 링크 (권한은 서버·DB가 이미 판단해 letters 로 넘겼다)
   const reader = !p.isOwner && !!p.reader;
   const canRead = p.isOwner || reader;
+  // 느린 망에서도 첫 봉투가 보이게 미리 받는다. 읽을 편지가 있는 사람만 (0시에 방문자 요청을 늘리지 않는다)
+  const canOpen = canRead && revealed && readable.length > 0;
+  useEffect(() => { if (canOpen) preloadLetterArt(); }, [canOpen]);
   // 0시에 요청을 흩는 범위: 편지를 읽을 주인·열람 링크는 짧게, 방문자는 길게 (spec.md 4.5)
   const reveal = useRevealRefresh(p.revealAt, revealed, canRead ? 30_000 : 120_000);
 
@@ -113,7 +123,7 @@ export default function TreeView(p: Props) {
     if (!revealed) return say(`🔒 편지는 크리스마스에 열려요! (D-${p.season.daysLeft})`);
     if (!canRead) return say("🤫 편지는 트리 주인만 읽을 수 있어요");
     const l = letterMap.get(o.id);
-    if (l) return setOpen(l);
+    if (l) return setOpenId(l.id);
     // 공개 화면인데 이 장식의 편지가 없다: 편지 조회가 장식보다 늦었거나 잠깐 실패한 경우.
     // 조용히 무시하면 "편지가 사라졌다"로 보이므로 안내하고 다시 받아 온다 (5초에 한 번까지)
     say("🎁 편지를 꺼내는 중이에요. 조금만 기다려 주세요");
@@ -126,10 +136,14 @@ export default function TreeView(p: Props) {
   async function report(id: string) {
     const supabase = createClient();
     const { error } = await supabase.rpc("report_letter", { p_letter_id: id });
-    // 숨긴 장식은 새로 고침으로 사라지므로 포커스를 트리 제목으로 옮긴다 (LetterModal 은 신고 뒤엔 되돌리지 않는다)
-    headingRef.current?.focus({ preventScroll: true });
-    setOpen(null);
+    // 응답을 기다리는 동안 창을 닫고 다른 편지를 열었으면 그 창과 포커스는 건드리지 않는다
+    if (openIdRef.current === null || openIdRef.current === id) {
+      // 숨긴 장식은 새로 고침으로 사라지므로 포커스를 트리 제목으로 옮긴다 (LetterModal 은 신고 뒤엔 되돌리지 않는다)
+      headingRef.current?.focus({ preventScroll: true });
+      setOpenId(null);
+    }
     if (error) return say("신고에 실패했어요");
+    setHiddenIds((ids) => [...ids, id]);
     say("편지를 숨겼어요");
     router.refresh();
   }
@@ -195,7 +209,7 @@ export default function TreeView(p: Props) {
           </>
         )}
 
-        <div ref={captureRef} className="flex w-full flex-col items-center rounded-3xl px-2 pb-2 pt-3" style={themeBackground(p.tree.theme)}>
+        <div className="flex w-full flex-col items-center px-2 pb-2 pt-3">
           {/* 주인 화면(= 내 트리, D7): "내 트리" + 트리 이름만. 받은 편지 수·전구 안내는 뺀다 (spec.md 3장, 5.1) */}
           {p.isOwner && <p className="text-sm opacity-85">내 트리</p>}
           <h1 ref={headingRef} tabIndex={-1} className="font-display text-center text-[26px] leading-tight outline-none">
@@ -293,7 +307,21 @@ export default function TreeView(p: Props) {
               {!isSpecial && (
                 <Link href="/me/style" className="btn btn-cream btn-lg btn-snow w-full"><LineIcon name="edit" />내 트리 수정하기</Link>
               )}
-              <ShareButtons url={p.shareUrl} title={p.tree.title} captureRef={captureRef} />
+              <ShareButtons
+                url={p.shareUrl}
+                title={p.tree.title}
+                paused={openIndex >= 0}
+                story={
+                  <StoryCard
+                    title={p.tree.title}
+                    theme={p.tree.theme}
+                    treeColor={p.tree.tree_color}
+                    ornaments={base.slice(page * SLOTS_PER_PAGE, (page + 1) * SLOTS_PER_PAGE)}
+                    count={count}
+                    season={p.season}
+                  />
+                }
+              />
               {!(revealed && count === 0) && (
                 <p className="text-center text-sm opacity-90">
                   {revealed ? "장식을 눌러 편지를 읽어 보세요 💌" : <>편지는 <span className="text-postech-orange">12월 25일 0시</span>에 열려요</>}
@@ -320,7 +348,16 @@ export default function TreeView(p: Props) {
         </div>
       </div>
 
-      {open && <LetterModal letter={open} onClose={() => setOpen(null)} onReport={p.demo || reader ? undefined : report} />}
+      {openIndex >= 0 && (
+        <LetterModal
+          letter={readable[openIndex]}
+          onClose={() => setOpenId(null)}
+          onReport={p.demo || reader ? undefined : report}
+          position={readable.length > 1 ? { index: openIndex + 1, total: readable.length } : undefined}
+          onPrev={openIndex > 0 ? () => setOpenId(readable[openIndex - 1].id) : undefined}
+          onNext={openIndex < readable.length - 1 ? () => setOpenId(readable[openIndex + 1].id) : undefined}
+        />
+      )}
     </main>
   );
 }

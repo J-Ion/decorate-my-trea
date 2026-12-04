@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Toast from "@/components/Toast";
 
 // 인스타·카톡 등 앱 안 브라우저에서는 Google 로그인이 막힐 수 있어 카카오나 외부 브라우저를 권한다 (spec.md 3장)
-const IN_APP = /Instagram|KAKAOTALK|FBAN|FBAV|FB_IAB|Line\/|NAVER|DaumApps|everytimeApp/i;
+export const IN_APP = /Instagram|KAKAOTALK|FBAN|FBAV|FB_IAB|Line\/|NAVER|DaumApps|everytimeApp/i;
 
 export default function InAppNotice() {
   const [inApp, setInApp] = useState(false);

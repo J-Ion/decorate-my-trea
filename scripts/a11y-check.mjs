@@ -177,7 +177,7 @@ console.log("\n## 키보드: /t/demo?owner=1&dday=0 (편지 창)");
   await page.keyboard.press("Enter");
   await page.waitForTimeout(100);
   check((await active(page)).inDialog, "열면 포커스가 창 안으로 (봉투 단계)");
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(1400);
   const head = await active(page);
   check(head.tag === "H2" && !!head.label?.startsWith("From."), `봉투가 펼쳐지면 편지 제목에 포커스 (${head.label})`);
   await axe(page, "편지 창");

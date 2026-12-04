@@ -51,7 +51,13 @@ SUPABASE_SERVICE_ROLE_KEY=...          # 서버 전용, 절대 공개 금지
 IP_HASH_SALT=<랜덤 문자열>
 NEXT_PUBLIC_SITE_URL=https://<배포주소>
 # NEXT_PUBLIC_ENABLE_EMAIL_LOGIN=true  # 테스트용 이메일 매직링크 로그인
+# NEXT_PUBLIC_KAKAO_JS_KEY=...          # (선택) 카카오톡 카드 공유. 없으면 휴대폰 공유 시트
 ```
+카카오톡 카드 공유 켜기 (C11) — **도메인 등록을 먼저, 키는 마지막에** 넣는다. 등록 전에 키가 들어가면 카카오 오류 화면이 나올 수 있다.
+1. 고정 도메인을 정하고 `NEXT_PUBLIC_SITE_URL`을 그 주소로 둔다.
+2. [카카오 개발자 콘솔](https://developers.kakao.com)의 앱에서 JavaScript 키의 **JavaScript SDK 도메인**과 **제품 링크 관리 > 웹 도메인** 두 곳에 그 도메인을 등록한다.
+3. Vercel 환경변수 `NEXT_PUBLIC_KAKAO_JS_KEY`(Production만)에 JavaScript 키를 넣고 다시 배포한다.
+4. 휴대폰(iOS·Android)과 카카오톡·인스타 인앱 브라우저에서 공유 카드가 뜨는지 확인한다. 인앱에서 반응이 없으면 키를 빼고 다시 배포하면 공유 시트로 돌아간다.
 
 ### 3. 실행 / 배포
 ```bash

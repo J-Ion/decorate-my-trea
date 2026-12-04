@@ -8,6 +8,8 @@ import { WebAnalytics } from "@/components/WebAnalytics";
 // 방문 수집은 환경변수가 있는 배포에서만 붙인다. 환경변수 없이 도는 QA 데모
 // (spec.md 1.1 데모 배포)에서는 스크립트를 부르지 않는다. Preview 배포도 같이
 // 수집되며(라이브러리가 NODE_ENV로 판단), 대시보드에서 환경별로 나눠 본다.
+const SITE_DESCRIPTION = "친구의 트리에 익명 편지를 달아 주세요. 편지는 12월 25일 0시에 열려요.";
+
 const analyticsOn = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
 );
@@ -15,12 +17,16 @@ const analyticsOn = Boolean(
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: `${SITE_NAME} 🎄 크리스마스 트리를 꾸며주세요`,
-  description: "POSTECH 친구의 트리에 익명 편지를 달아주세요. 편지는 크리스마스에 열려요!",
+  description: SITE_DESCRIPTION,
+  // 이미지는 app/opengraph-image.png 한 장(D9 B안)을 Next.js 파일 규칙이 모든 페이지에 넣는다 (spec.md 5.1 "링크 미리보기", F2)
   openGraph: {
     title: `${SITE_NAME} 🎄`,
-    description: "내 트리를 만들고 친구들에게 익명 편지를 받아보세요. 12월 25일에 열려요!",
+    description: SITE_DESCRIPTION,
+    siteName: SITE_NAME,
+    locale: "ko_KR",
     type: "website",
   },
+  twitter: { card: "summary_large_image", title: `${SITE_NAME} 🎄`, description: SITE_DESCRIPTION },
 };
 
 export const viewport: Viewport = {

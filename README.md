@@ -37,13 +37,13 @@ Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · Supabase (Auth, Post
 3. **Authentication → Providers**
    - **Google**: Google Cloud Console 에서 OAuth 클라이언트 생성, 승인된 리디렉션 URI 에 `https://<project>.supabase.co/auth/v1/callback` 추가 후 Client ID/Secret 입력
    - **Kakao**: [Kakao Developers](https://developers.kakao.com) 앱 생성 → 카카오 로그인 활성화, Redirect URI 에 위 콜백 URL 추가 → REST API 키 / Client Secret 입력. 비즈 앱이 아니면 이메일 동의항목을 받을 수 없으므로 Supabase Kakao 설정에서 **"Allow users without an email"** 을 켜세요
-4. **Authentication → URL Configuration**: Site URL 을 배포 주소로, Redirect URLs 에 `https://<배포주소>/auth/callback` 추가
+4. **Authentication → URL Configuration**: Site URL 을 배포 주소로, Redirect URLs 에 `https://<배포주소>/**` 추가 (앱이 `/auth/callback?next=…` 로 돌아오므로 `**` 사용)
 5. 관리자 지정: 로그인 후 SQL Editor 에서
    ```sql
    update profiles set is_admin = true where id = (select id from auth.users where email = 'me@example.com');
    ```
 
-### 2. 환경변수 (`.env.local`, Vercel 에도 동일하게)
+### 2. 환경변수 (`.env.local`, Vercel 은 Production 에만)
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...
@@ -64,7 +64,7 @@ NEXT_PUBLIC_SITE_URL=https://<배포주소>
 npm install
 npm run dev
 ```
-GitHub 에 올린 뒤 Vercel 에서 Import → 환경변수 입력 → Deploy.
+GitHub 에 올린 뒤 Vercel 에서 Import → 환경변수 입력 → Deploy. 실서버 전환 순서(DB·도메인·로그인·환경변수)는 [`docs/handoff-s4-deploy.md`](./docs/handoff-s4-deploy.md) 를 따릅니다.
 
 ## 테스트 / 운영 팁
 - **공개 시각 테스트**: `update app_config set reveal_at = now();` 로 즉시 공개, 테스트 후 `'2026-12-25 00:00:00+09'` 로 복구. (화면 카운트다운은 DB 값을 따릅니다)

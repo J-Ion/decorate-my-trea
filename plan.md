@@ -568,6 +568,18 @@
 ## 타임라인에 아직 없는 작업
 > 타임라인을 고칠 수 없는 사람·세션이 찾은 작업을 여기에 적고, 타임라인 편집 권한이 있는 사람이 번호를 붙여 옮깁니다. 옮긴 뒤에는 여기서 지웁니다.
 
+- [ ] **S4 진행 상황 (2026-12-04, 브랜치 `task/S4-deploy-guide`)** — 🛠 서버(민준). S4는 아직 완료 체크하지 않는다 (실제 전환은 사람 몫)
+  - [x] 전환 안내서 `docs/handoff-s4-deploy.md`, 결정 반영(도메인 `postechtree.com` · 실서버 Vercel 프로젝트 `postech-tree`에 연결, 데모 프로젝트는 QA용 유지 · 환경변수는 Production에만): `spec.md` 1.1·6장
+  - [x] 👥 도메인: `postechtree.com` 가비아 구매 (2026-12-04), 대표 주소는 `www` 없음
+  - [x] 👤 운영 DB 마이그레이션 (안내서 2번): 2026-12-04 적용 완료 (S4, `0005`~`0011` 순서대로, 확인 SQL 모두 OK)
+  - [x] 👤 Supabase 로그인 설정 (안내서 4번 일부): Site URL `https://postechtree.com`, Redirect URLs에 `https://postechtree.com/**` 추가 (2026-12-04, `postech-tree.vercel.app/**`·`localhost:3000/**` 유지)
+  - [x] 👤 Supabase 로그인 방법 점검 (안내서 4번): 카카오(이메일 없는 사용자 허용)·구글 켜짐, Callback URL 형태 확인 (2026-12-04)
+  - [x] 👤 Vercel `postech-tree`(민준, 2026-12-04): 도메인 2개 추가(`www`는 307 리디렉션), `NEXT_PUBLIC_SITE_URL` = `https://postechtree.com`(Production), 재배포
+  - [x] 👤 가비아 DNS: `@` A 레코드, `www` CNAME (2026-12-04). HTTPS 17:37 열림, `www` → `postechtree.com` 307, `/`·`/login`·`/professors` 200, 데모 안내 없음
+  - [x] 👤 민준: `postech-tree`의 Git 연결을 포크 `J-Ion/decorate-my-trea`(main `a3e5156`, 11/26, 팀 main보다 23커밋 뒤)에서 팀 저장소 `kimking73/decorate-my-trea` main으로 바꾸기 — 지금 실서버는 C4·F11·F12·D3 색 등이 빠진 예전 코드 → 2026-12-05 확인: postechtree.com에 팀 main `dd02892`(#50, 12/04 17:39)까지 반영 (CSS·OG 이미지로 확인). 머지 뒤 자동 배포되는지는 다음 머지 때 확인
+  - [x] 👤 민준: Supabase 변수 3개의 Preview 체크 빼기 (`spec.md` 1.1: 실서버 프로젝트 환경변수는 Production에만) — 민준이 작업했다고 알림 (2026-12-05). 결과 확인은 아래 PR Preview 항목에서
+  - [x] 👤 전환 확인 (안내서 7번, 2026-12-05): 휴대폰에서 카카오 로그인 → 트리 만들기 → 공유 링크 `https://postechtree.com/t/…` → 로그인 안 한 브라우저에서 편지 달기 → 주인 화면에서 장식 보이고 본문은 안 열림, 모두 정상
+  - [ ] 👤 PR Preview 확인 (안내서 6번): PR Preview가 생기고 `/login`에 데모 안내가 나오는지
 - [x] **F12 트리 만들 때 색·테마까지, 내 트리 아래 정리·공유 창** — 🖥 프론트엔드 · 2026-12-03. 타임라인에 F12로 추가하고 완료 체크해 주세요. 규칙은 `spec.md` 3장 "내 트리 아래", 2.3 `/create`·`/me/style`, 5.1.
   - 트리 만들기(`/create`)·수정하기(`/me/style`)를 한 화면(`TreeForm`)으로: 이름 → 배경 + 트리 색 4가지 짝 + 미리보기. 예전 조합은 새로 고르지 않으면 그대로 둔다. `TreeStyleForm.tsx` 삭제
   - `saveMyTree`가 이름·색·테마를 함께 저장하고 짝이 맞는 값만 받음 (서버 파일 `app/actions.ts` — 민준 리뷰 필요). 수정하면 `/me?toast=saved`
@@ -585,14 +597,14 @@
 - [ ] **전체 코드 리뷰 후속 (2026-11-30, 브랜치 `fix/review-findings`)** — 🛠 서버 · 👥 타임라인 편집 권한이 있는 사람
   - [x] `0010_review_hardening.sql`: IP 기준 트리당 하루 200(베타에서 학교망 확인 후 확정) · 트리당 1000개 상한, 고백은 일반 트리만, 허락 대기 트리 장식은 주인·관리자만, `get_ornament_count`, `get_stats` 트리 수는 열린 트리만, 관리자 편지 수는 숨김 제외, `claim_tree`·`admin_set_claim_code` 실행 권한 회수, theme·tree_color id 제약 — `test-rls.sql` 통과
   - [x] 앱: `getLetters` 실패 throw, 공개 여부는 DB `is_revealed()` 기준, 공개 화면에서 편지가 없으면 다시 받기, `next` 공용 검사(`lib/safe-next.ts`), 서버 오류 로그, 공유·로그인 실패 안내, 확대 허용 등
-  - [ ] 👤 운영 DB에 `0010` 적용 (SQL Editor, 재실행 안전, `0009` 다음에). DB 먼저, 배포 나중: 적용 전 배포되면 홈 "받은 편지 수"가 0으로 보인다. `0002`·`0003`을 다시 돌렸으면 `0010`도 다시 (`submit_letter`가 예전 버전으로 돌아감)
+  - [x] 👤 운영 DB에 `0010` 적용 (SQL Editor, 재실행 안전, `0009` 다음에). DB 먼저, 배포 나중: 적용 전 배포되면 홈 "받은 편지 수"가 0으로 보인다. `0002`·`0003`을 다시 돌렸으면 `0010`도 다시 (`submit_letter`가 예전 버전으로 돌아감) → 2026-12-04 적용 완료 (S4, `0005`~`0011` 순서대로, 확인 SQL 모두 OK)
   - [ ] 👥 **S9 공개 리허설 문구 고치기 (타임라인)**: `reveal_at`은 트리별이 아니라 전체에 하나다. 운영 DB에서 당기면 모든 트리 편지가 열리므로 **리허설은 테스트 Supabase 프로젝트(S18)에서만** 한다. 운영 DB의 `reveal_at`은 건드리지 않는다
 - [ ] **D3 마무리 — 별·트리 색·배경 테마 확정 (2026-12-02, 브랜치 `task/D3-finish-colors`)** — 🎨 디자인 · 📱 클라이언트 · 🛠 서버(`0011`·`app/actions.ts` 민준 리뷰) · 🖥 프론트엔드(`TreeStyleForm` 리뷰). 기준은 spec.md 4.2 "다시 그린 원본"·4.7·5.3
   - [x] `docs/d3/re/star.svg` (PR #34 머지 뒤에 올라가 main 에 빠져 있던 맨 위 별), `docs/d3/re/README.md` 겹치는 순서·색 대응
   - [x] `lib/constants.ts`: 고를 수 있는 값은 그림 4색씩 — 트리 `green`·`beige`·`cream`·`gray`, 배경 `classic`(남색)·`forest`·`magenta`·`charcoal`. 예전 id 는 `retired` + `artAs`. 색 값은 그림에서 뽑음
   - [x] `/me/style`: 배경 + 트리 색 **4가지 짝** 중 하나를 고름, 예전 값은 안내 문구를 보여 줌, `saveTreeStyle`은 짝이 맞는 값만 저장
   - [x] `0011_theme_tree_color_ids.sql`: 테마·트리 색 id 제약에 새 id — `test-rls.sql` 통과 (빈 Postgres 16), 0010(PR #33) → 0011 순서 적용 확인
-  - [ ] 👤 운영 DB에 `0011` 적용 (SQL Editor, 재실행 안전). `0010` 다음에. `0010`(PR #33 최종본)과 테마·색 제약이 같아서 순서를 바꾸거나 다시 돌려도 새 색이 지워지지 않는다. 새 id가 없는 예전 `0010`을 적용했다면 최종본을 다시 적용한다
+  - [x] 👤 운영 DB에 `0011` 적용 (SQL Editor, 재실행 안전). `0010` 다음에. `0010`(PR #33 최종본)과 테마·색 제약이 같아서 순서를 바꾸거나 다시 돌려도 새 색이 지워지지 않는다. 새 id가 없는 예전 `0010`을 적용했다면 최종본을 다시 적용한다 → 2026-12-04 적용 완료 (S4, `0005`~`0011` 순서대로, 확인 SQL 모두 OK)
   - [ ] C5에서: `docs/d3/re/` 원본을 `public/tree/` 레이어로 옮기기(WebP·전구 빼기·별 맨 위), 단계 표(spec.md 4.2) 정하기, 예전 id 는 `artAs` 그림으로
 
 - [ ] **S15·S17 완료 — 타임라인에서 완료 체크 (2026-11-27, PR #24)** — 👥 타임라인 편집 권한이 있는 사람. 타임라인 블록 안은 다음 동기화 때 덮어써지므로 완료 기록은 여기에 둡니다. 타임라인에서 S15·S17을 체크하고 아래 내용을 설명에 옮긴 뒤 이 항목을 지워 주세요.
@@ -615,13 +627,13 @@
   - [x] 홈이 내 트리 조회 실패에도 뜬다 (spec.md 2.3)
   - [x] `adminUpdateSpecialTree`(교수님 트리 정보 수정) — `0007` `admin_update_special_tree()` RPC, `/admin` 목록의 "정보 수정" 펼침 폼(`AdminEditForm`), `scripts/test-rls.sql` 추가. 주소(`slug`)는 바꾸지 않는다 (열람 링크가 `/t/<slug>?key=…`)
   - [x] 👤 운영 DB에 **최신** `0006` 적용 (SQL Editor, 재실행 안전). 리뷰 수정으로 파일이 바뀌었으니 예전 버전을 적용했어도 다시 실행. 적용 전 배포되면 "교수님 트리 만들기"가 실패한다 → 2026-11-27 적용 완료 (테마·학과 id 검사)
-  - [ ] 👤 운영 DB에 `0007` 적용 (SQL Editor, 재실행 안전, `0006` 다음에). 적용 전 배포되면 `/admin`의 "정보 수정" 저장이 모두 실패한다. spec.md 머리말에는 적용했다고 되어 있으니, SQL Editor에서 `select proname from pg_proc where proname = 'admin_update_special_tree';`로 확인하고 체크
+  - [x] 👤 운영 DB에 `0007` 적용 (SQL Editor, 재실행 안전, `0006` 다음에). 적용 전 배포되면 `/admin`의 "정보 수정" 저장이 모두 실패한다. spec.md 머리말에는 적용했다고 되어 있으니, SQL Editor에서 `select proname from pg_proc where proname = 'admin_update_special_tree';`로 확인하고 체크 → 2026-12-04 적용 완료 (S4, `0005`~`0011` 순서대로, 확인 SQL 모두 OK)
   - [ ] 👥 결정: 교수님 트리를 만든 관리자가 주인(`owner_id`)이 되어 12/25 이후 교수님 편지를 읽을 수 있음 — 허용할지 (PR #17 코멘트). 막으려면 시스템 주인 또는 `kind <> 'user'`는 주인 열람 금지. **S7(교수님 트리 준비) 전에** 정한다
   - [ ] RLS의 `public.is_admin()`을 `(select public.is_admin())`로 감싸 한 번만 계산 (S18 부하 테스트 때)
 - [ ] **학과 목록 정리 (D4, 2026-11-29)** — 🖥 프론트엔드 또는 📱 클라이언트 (`lib/constants.ts` `DEPARTMENTS`). 장식 그림은 `public/ornaments/`에 준비됨.
   - [x] 추가 (id는 추가만, 장식 그림 있음): `hss` 인문사회학부, `gift` 친환경소재대학원, `gsit` 정보통신대학원 — D4 PR에서 반영
   - [x] `0009`: 관리자 교수님 트리 만들기·정보 수정 RPC의 학과 id 목록에 3개 추가, `scripts/test-rls.sql` 케이스 추가 (PR #30 리뷰)
-  - [ ] 👤 운영 DB에 `0009` 적용 (SQL Editor, 재실행 안전, `0007` 다음에). 적용 전 배포되면 새 학과 3개로 교수님 트리를 만들거나 고칠 때 "학과를 다시 골라 주세요."로 실패한다
+  - [x] 👤 운영 DB에 `0009` 적용 (SQL Editor, 재실행 안전, `0007` 다음에). 적용 전 배포되면 새 학과 3개로 교수님 트리를 만들거나 고칠 때 "학과를 다시 골라 주세요."로 실패한다 → 2026-12-04 적용 완료 (S4, `0005`~`0011` 순서대로, 확인 SQL 모두 OK)
   - `ai`의 이름 확인: 지금 "인공지능학과"인데 로고는 인공지능대학원(GSAI)
   - `cite`의 이름 확인: 지금 "융합생명공학부"인데 로고는 CiTE(창의IT융합공학과), 사용자는 "의공학과"라고 함 → 학과 이름 확정 후 `name`만 고친다 (id 유지)
 
@@ -631,7 +643,7 @@
   - [x] `supabase/migrations/0005_professor_read_link.sql`: `trees.read_key`(컬럼 권한 숨김), `admin_issue_read_key`·`check_read_key`·`get_letters_by_read_key`, `admin_list_special_trees`에 `read_key`
   - [x] `scripts/test-rls.sql`: 공개 전 0건, 틀린·이전·빈·null 키 0건, 공개 후 맞는 키만(숨김 제외), 닫힌 트리 0건, 일반 유저·anon `read_key` 못 읽음·못 씀, 비관리자 발급 실패 — 빈 로컬 Postgres 16에서 통과
   - [x] `lib/data.ts` `getLettersByReadKey()`·`AdminTreeRow.read_key`, `app/actions.ts` `adminIssueReadLink` (데모: `/t/prof-demo?key=demo`만)
-  - [ ] 👤 운영 DB에 `0005` 적용 (SQL Editor, **이 PR을 배포하기 전에** — 없으면 `?key=` 주소가 오류 화면, 링크 만들기 실패) 후 실서버에서 링크 발급·열람 확인. 0003을 다시 돌렸다면 0005도 다시 돌린다 (0003이 `admin_list_special_trees`를 0005 이전 모양으로 되돌림)
+  - [x] 👤 운영 DB에 `0005` 적용 (SQL Editor, **이 PR을 배포하기 전에** — 없으면 `?key=` 주소가 오류 화면, 링크 만들기 실패) 후 실서버에서 링크 발급·열람 확인. 0003을 다시 돌렸다면 0005도 다시 돌린다 (0003이 `admin_list_special_trees`를 0005 이전 모양으로 되돌림) → 2026-12-04 적용 완료 (S4, `0005`~`0011` 순서대로, 확인 SQL 모두 OK). 실서버 링크 발급·열람 확인은 S4 전환 확인(안내서 7번) 때
   - [x] 관측 도구(S15)를 붙일 때 `?key=`가 수집되지 않게 — 2026-11-27: `components/WebAnalytics.tsx`가 경로만 보내고 검색어를 지운다 (spec.md 4.5·4.6)
 - [ ] **교수님 열람 링크 — 관리자 화면 (T9 완료 후보)** — 🖥 프론트엔드(와장창프론트엔드 리뷰)
   - [x] `/admin` 교수님 목록: "열람 링크 만들기 / 링크 다시 만들기"(확인 창) + `ReadLinkBox`(링크 보기·복사) + "다시 만들면 이전 링크는 못 써요" 안내

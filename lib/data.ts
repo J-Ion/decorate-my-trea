@@ -1,7 +1,6 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import type { User } from "@supabase/supabase-js";
 import { createClient, createPublicClient, isConfigured } from "@/lib/supabase/server";
 import { REVEAL_AT } from "@/lib/constants";
 
@@ -21,6 +20,7 @@ function sharedCache<T>(key: string, ttlMs: number, load: () => Promise<T>): Pro
 }
 const STATS_TTL_MS = 60_000;
 const REVEAL_AT_TTL_MS = 60_000; // 리허설(S9)에서 reveal_at을 바꾸면 최대 1분 뒤 화면에 반영. 열람 권한은 DB가 즉시 판단
+const PROFESSORS_TTL_MS = 60_000; // 관리자가 교수님 트리를 만들거나 닫으면 최대 1분 뒤 /professors 에 반영
 
 export type Tree = {
   id: string;
@@ -48,7 +48,7 @@ export type Stats = { tree_count: number; letter_count: number; confession_count
 
 // select('*') 는 컬럼 단위 권한 때문에 실패하므로 명시적으로 나열
 // 0003 이 is_open·tree_color 를 더했다 (spec.md 4.6·4.7 · 5.3)
-export const TREE_COLUMNS =
+const TREE_COLUMNS =
   "id, owner_id, slug, title, owner_name, theme, department, kind, description, is_open, tree_color, created_at";
 
 // ---------- 데모 모드 (Supabase 미설정 시 화면 미리보기용) ----------
@@ -96,7 +96,7 @@ export const demoMode = !isConfigured;
 // 와이어프레임 전체 화면을 데모 주소에서 보여 주기 위한 가짜 로그인. 이 브라우저 쿠키에만 저장한다.
 // Supabase가 설정된 서버(isConfigured)에서는 읽지도 쓰지도 않는다.
 export const DEMO_SESSION_COOKIE = "demo_session";
-export const DEMO_USER_ID = "demo-user";
+const DEMO_USER_ID = "demo-user";
 export type DemoSession = { tree?: { name: string; color: string | null; theme: string } };
 // 데모 로그인하면 와이어프레임 /me처럼 트리가 있는 상태로 시작한다 (트리 없음 화면은 로그아웃 후 /create 전에는 못 봄 — 4.2)
 export const DEFAULT_DEMO_SESSION: DemoSession = { tree: { name: "포닉스", color: null, theme: "classic" } };
@@ -134,11 +134,13 @@ function demoMyTree(s: DemoSession): Tree | null {
 // ---------- 조회 ----------
 // getUser·getTreeBySlug는 React cache()로 한 요청 안에서 한 번만 조회한다
 // (generateMetadata와 페이지 본문, getProfile이 같은 결과를 함께 씀). 요청이 끝나면 버려진다.
-export const getUser = cache(async (): Promise<User | null> => {
-  if (!isConfigured) return (await readDemoSession()) ? ({ id: DEMO_USER_ID } as User) : null;
+// 화면은 사용자 id 만 쓴다. getClaims 는 JWT 서명을 확인하고(비대칭 키면 Auth 서버를 부르지 않음), 권한은 DB RLS 가 다시 본다
+export const getUser = cache(async (): Promise<{ id: string } | null> => {
+  if (!isConfigured) return (await readDemoSession()) ? { id: DEMO_USER_ID } : null;
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  return data.user;
+  const { data } = await supabase.auth.getClaims();
+  const id = data?.claims?.sub;
+  return typeof id === "string" && id ? { id } : null;
 });
 
 export const getProfile = cache(async () => {
@@ -197,15 +199,6 @@ export async function getOrnaments(treeId: string): Promise<OrnamentRow[]> {
   return (data ?? []) as OrnamentRow[];
 }
 
-/** 장식(편지) 개수만. 홈 "받은 편지 N개"처럼 목록이 필요 없는 화면용 (0010 get_ornament_count) */
-export async function getOrnamentCount(treeId: string): Promise<number> {
-  if (!isConfigured) return demoOrnaments(treeId).length;
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_ornament_count", { p_tree_id: treeId });
-  if (error) throw error;
-  return Number(data ?? 0);
-}
-
 export async function getStats(): Promise<Stats> {
   if (!isConfigured) return { tree_count: 128, letter_count: 1024, confession_count: 77, today_count: 42 };
   // 홈 통계는 실시간일 필요가 없어 최대 60초 공유 캐시 (get_stats()가 letters 전체를 셈)
@@ -252,19 +245,25 @@ export async function getRevealAt(): Promise<Date> {
  * DB 기준 공개 여부 (is_revealed()). 화면의 "공개됨"을 서버 시계·캐시된 reveal_at 대신 RLS와 같은 기준으로 맞춘다.
  * 데모 모드나 조회 실패면 null → 호출한 쪽이 시계로 판단한다 (본문 권한은 어차피 DB가 강제).
  */
-// 0시 직후 새로 고침이 몰릴 때 요청마다 RPC 를 부르지 않도록, true 만 잠깐 기억한다.
-// false 는 기억하지 않는다 (0시에 바로 열려야 함). 리허설(S9)에서 reveal_at 을 미래로 되돌리면 최대 1분 늦게 반영
-let revealedSeenAt = 0;
+// 트리 화면마다 RPC 를 부르지 않도록 잠깐 기억한다. true 는 1분 (0시 직후 새로 고침이 몰릴 때),
+// false 는 공개 시각까지 1분 넘게 남았을 때만 1분 — 0시에는 늘 DB 에 물어 바로 열린다.
+// 리허설(S9)에서 reveal_at 을 바꾸면 최대 1분 늦게 반영. 단 앞당길 때는 false 기억이 캐시된 reveal_at(1분)과
+// 비교하므로 최대 약 2분까지 늦을 수 있다 (본문 권한은 DB 가 즉시 판단)
+let revealedSeen: { value: boolean; at: number } | null = null;
 export async function getIsRevealed(): Promise<boolean | null> {
   if (!isConfigured) return null;
-  if (Date.now() - revealedSeenAt < REVEAL_AT_TTL_MS) return true;
+  const now = Date.now();
+  if (revealedSeen && now - revealedSeen.at < REVEAL_AT_TTL_MS) {
+    if (revealedSeen.value || now + REVEAL_AT_TTL_MS < (await getRevealAt()).getTime()) return revealedSeen.value;
+  }
   const { data, error } = await createPublicClient().rpc("is_revealed");
   if (error) {
     console.error("[data] is_revealed", errorInfo(error));
     return null;
   }
-  if (data === true) revealedSeenAt = Date.now();
-  return typeof data === "boolean" ? data : null;
+  if (typeof data !== "boolean") return null;
+  revealedSeen = { value: data, at: now };
+  return data;
 }
 
 /** 로그용: 오류 원인만 남긴다 (편지 본문·IP 같은 값은 넣지 않는다. details 는 제약 위반 때 행 전체가 담겨서 뺀다) */
@@ -338,10 +337,12 @@ export type ProfessorRow = { id: string; slug: string; owner_name: string; depar
 export async function getProfessors(): Promise<ProfessorRow[]> {
   let rows: (ProfessorRow & { is_open: boolean })[] = DEMO_PROFESSORS;
   if (isConfigured) {
-    const supabase = await createClient();
-    const { data, error } = await supabase.rpc("list_professors");
-    if (error) throw error;
-    rows = data ?? [];
+    // 누가 봐도 같은 목록이라 최대 60초 공유 캐시 (관리자가 만들거나 닫으면 최대 1분 뒤 반영)
+    rows = await sharedCache("professors", PROFESSORS_TTL_MS, async () => {
+      const { data, error } = await createPublicClient().rpc("list_professors");
+      if (error) throw error;
+      return (data ?? []) as (ProfessorRow & { is_open: boolean })[];
+    });
   }
   // 0012 전의 DB 는 닫힌 트리도 돌려주므로 여기서도 거른다
   return rows

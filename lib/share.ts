@@ -1,4 +1,4 @@
-// 트리 링크 공유 (홈 ShareLinkButtons · 트리 화면 ShareButtons 공용, 브라우저 전용)
+// 트리 링크 공유 (트리 화면 ShareButtons · 관리자 ReadLinkBox, 브라우저 전용)
 // 공유 시트 → 없거나 실패하면 클립보드 복사. 인앱 WebView 는 둘 다 막혀 있을 수 있어 결과를 돌려준다.
 export type ShareResult = "shared" | "aborted" | "copied" | "copy_failed";
 

@@ -1,7 +1,7 @@
 // 12/7(배포일) → 12/25 진행도. 전구는 12/7에 0개로 시작해 12/24에 24개가 다 켜진다 (spec.md 4.2).
 export const TOTAL_BULBS = 24;
 // 공개 며칠 전부터 시작하는지. 공개가 12/25 0시면 12/7 0시
-export const LIGHTS_FROM_DAYS = 18;
+const LIGHTS_FROM_DAYS = 18;
 const DAY = 86_400_000;
 
 export type Season = {

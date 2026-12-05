@@ -64,7 +64,7 @@
 | `app/login/page.tsx` · `app/create` · `app/me` · `app/admin` | 로그인 / 트리 생성·이름 변경 / 내 페이지 / 관리자 | 서버 (+ 폼 컴포넌트는 클라이언트) |
 | `app/t/[slug]/page.tsx` | 트리 보기. 주인이고 공개 이후면 `getLetters`(UI 분기일 뿐, 권한은 RLS), 아니면 장식만. `?dday=N`(개발·데모만), `?added`, `?egg` | 서버 → `TreeView` |
 | `app/t/[slug]/write/page.tsx` | 장식 선택 + 편지 작성 (`WriteForm`) | 서버 → 클라이언트 |
-| `app/actions.ts` | `"use server"` 서버 액션: `saveMyTree`, `adminCreateSpecialTree`, `adminResolve`, `adminSetTreeOpen`, `adminIssueReadLink`, `saveTreeStyle`. 반환 타입 `FormState = { error?: string } \| undefined`, 성공 시 `redirect()` | 서버 |
+| `app/actions.ts` | `"use server"` 서버 액션: `saveMyTree`, `adminCreateSpecialTree`, `adminResolve`, `adminSetTreeOpen`, `adminIssueReadLink`. 반환 타입 `FormState = { error?: string } \| undefined`, 성공 시 `redirect()` | 서버 |
 | `app/api/letters/route.ts` | `POST` 익명 편지 저장 (로그인 불필요, service role) | 서버 |
 | `app/auth/callback/route.ts` | OAuth `code` → 세션 교환 후 `next`로 이동 (`/`로 시작하는 경로만 허용, 기본 `/me`) | 서버 |
 | `app/auth/signout/route.ts` | `POST` 로그아웃 → `/` (303) | 서버 |
@@ -576,6 +576,15 @@
   - [ ] 👤 운영 DB에 `0013` 적용 (**앱 배포 전에**)
   - [ ] 👥 학교망 공인 IP 확인: 기숙사·연구실 두 곳에서 같은 IP로 나가는지. 같으면 IP 제한(분당 30·트리당 하루 200)을 올릴지 정한다 (`spec.md` 4.4)
   - [ ] 📱 실기기: 아이폰에서 편지 창 뒤 스크롤 막힘 · 한글로 1000자 끝까지 쓰기
+
+- [ ] **최적화 (2026-12-05, 브랜치 `task/perf-cleanup`, 전체 점검 후속 위에)** — 🛠 서버 · 🖥 프론트엔드 · 📱 클라이언트 (각 담당 리뷰 필요). 번호를 붙여 타임라인으로 옮겨 주세요
+  - [x] 서버 함수 지역 `icn1`(`vercel.json`) · `public/` 그림 캐시 헤더 · 미들웨어가 정적 파일 건너뛰기
+  - [x] `/professors` 60초 캐시 · 트리 페이지 Supabase 브라우저 코드 지연 로딩 · 주인 화면 요청 줄이기(편지로 장식, 동시에 받기) · `getUser`는 `getClaims` · `getIsRevealed` false 캐시
+  - [x] DB `0014` (정책·함수 쿼리당 한 번, 통계 한 번에, 하트 집계 중단, 신고함 인덱스) · `scripts/test-rls.sql` 케이스
+  - [x] OG 이미지 JPEG(730→148KB) · 장식·포닉스 SVG 메타데이터 제거(538→395KB, 픽셀 동일) · 안 쓰는 코드·파일 삭제(`screenshots/` 24MB 포함)
+  - [ ] 👤 운영 DB에 `0014` 적용 (`0013` 다음, 앱 배포 전에)
+  - [ ] 👤 배포 뒤 확인: `curl -sI https://postechtree.com/` 의 `x-vercel-id`가 `::icn1-`로 끝나는지 (아니면 Vercel `postech-tree` → Settings → Functions → Region이 `iad1`로 고정돼 있는지 보고 `icn1`로) · `curl -sI https://postechtree.com/tree/tree-green.webp` 에 `max-age=3600`
+  - [ ] 👤 카카오 공유 디버거에서 `https://postechtree.com` 캐시 지우기 (OG 이미지 주소가 `.jpg`로 바뀜)
 
 - [x] **S4 진행 상황 (2026-12-04, PR #53)** — 🛠 서버(민준). 2026-12-05 완료: 타임라인 S4 체크
   - [x] 전환 안내서 `docs/handoff-s4-deploy.md`, 결정 반영(도메인 `postechtree.com` · 실서버 Vercel 프로젝트 `postech-tree`에 연결, 데모 프로젝트는 QA용 유지 · 환경변수는 Production에만): `spec.md` 1.1·6장

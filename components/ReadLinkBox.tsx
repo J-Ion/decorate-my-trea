@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Toast from "@/components/Toast";
+import { copyLink, COPY_FAILED_MESSAGE } from "@/lib/share";
 
 // /admin 교수님 목록: 교수님 비밀 열람 링크 보기·복사 (spec.md 4.6, T9). 링크 만들기·다시 만들기 폼은 페이지에 있다
 export default function ReadLinkBox({ url, name }: { url: string; name: string }) {
@@ -8,12 +9,7 @@ export default function ReadLinkBox({ url, name }: { url: string; name: string }
   const say = (text: string) => setToast((t) => ({ text, n: (t?.n ?? 0) + 1 }));
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      say("열람 링크를 복사했어요");
-    } catch {
-      say("복사하지 못했어요. 주소를 길게 눌러 복사해 주세요");
-    }
+    say((await copyLink(url)) === "copied" ? "열람 링크를 복사했어요" : COPY_FAILED_MESSAGE);
   }
 
   return (

@@ -1178,3 +1178,41 @@ do $$ declare v jsonb; begin
 end $$;
 reset role;
 \echo '=== 0013 테스트 통과'
+
+\echo '--- 0014: 최적화 (정책·함수 모양과 결과는 그대로)'
+reset role;
+create temp table before_0014 as select * from public.get_stats();
+grant select on before_0014 to anon, authenticated;
+\i supabase/migrations/0014_perf.sql
+\i supabase/migrations/0014_perf.sql
+do $$ begin
+  if (select row(s.*)::text from public.get_stats() s) <> (select row(b.*)::text from before_0014 b) then
+    raise exception 'get_stats SHOULD be unchanged: % vs %', (select row(s.*)::text from public.get_stats() s), (select row(b.*)::text from before_0014 b);
+  end if;
+  raise notice 'ok: get_stats 결과 같음';
+end $$;
+-- 공개 전: 주인도 본문 0개 (정책을 다시 만든 뒤에도)
+update public.app_config set reveal_at = now() + interval '1 day';
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if exists (select 1 from public.letters where tree_id = '10000000-0000-0000-0000-000000000001') then raise exception 'LEAK after 0014: owner reads before reveal'; end if;
+  raise notice 'ok: 0014 뒤에도 공개 전 본문 0개';
+end $$;
+reset role; update public.app_config set reveal_at = now() - interval '1 minute';
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if not exists (select 1 from public.letters where tree_id = '10000000-0000-0000-0000-000000000001') then raise exception 'owner SHOULD read after reveal'; end if;
+  if exists (select 1 from public.letters l join public.trees t on t.id = l.tree_id where t.owner_id <> '00000000-0000-0000-0000-00000000000a' and not l.reported) then
+    raise exception 'LEAK after 0014: other trees letters';
+  end if;
+  raise notice 'ok: 0014 뒤 공개 후 내 트리 본문만';
+end $$;
+reset role; set role anon; set request.jwt.sub = '';
+do $$ declare r record; begin
+  select * into r from public.list_professors() limit 1;
+  if r.like_count <> 0 or r.liked_by_me then raise exception 'likes SHOULD be 0/false: %', r; end if;
+  if exists (select 1 from public.get_ornaments('10000000-0000-0000-0000-000000000002')) then raise exception 'LEAK after 0014: closed tree ornaments'; end if;
+  raise notice 'ok: 교수님 목록 모양 그대로 · 닫힌 트리 장식 안 보임';
+end $$;
+reset role;
+\echo '=== 0014 테스트 통과'

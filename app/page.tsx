@@ -44,7 +44,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       <Snow density={Math.round(30 + 70 * season.progress)} />
       <header className="relative z-10 mx-auto flex h-14 max-w-md items-center justify-between px-4">
         <SiteLogo />
-        <Link href={user ? "/me" : "/login"} className="flex min-h-11 items-center px-2 text-sm">{user ? "내 트리" : "로그인"}</Link>
+        <Link href={myTree ? `/t/${myTree.slug}` : user ? "/me" : "/login"} className="flex min-h-11 items-center px-2 text-sm">{user ? "내 트리" : "로그인"}</Link>
       </header>
 
       {/* 홈 (spec.md 5.1, F11 + D7 칠판 카드): 제목 → 설명 → D-N → 트리 → 버튼 → 칠판 카드 → 숫자. 첫 버튼이 첫 화면에 보이게 */}

@@ -32,5 +32,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/|.*\\.(?:svg|png|jpg|ico)$).*)"],
+  // 정적 파일(트리 그림 .webp 등)에는 세션 갱신이 필요 없다 — 로그인한 주인이 그림마다 로그인 확인을 하지 않게
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/|.*\\.(?:svg|png|jpg|jpeg|webp|gif|ico|json|woff2|txt|xml)$).*)"],
 };

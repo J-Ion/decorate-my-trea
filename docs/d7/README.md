@@ -55,7 +55,7 @@
 | --- | --- |
 | `button-grain.png` | 버튼 바탕 위 은은한 입자. `background-image: url(…); background-size: 60px 60px` (버튼 색은 `background-color`로 따로 줘야 덮이지 않는다) |
 | `snow-cap.svg` | 버튼 위에 쌓인 눈 모양. 버튼을 `position: relative; padding-top: 8px`로 두고 `left: -2px; top: -7px; width: calc(100% + 4px); height: 26px`로 얹는다 |
-| `snow-grain-light.png` · `snow-grain-dense.png` | 눈 위 푸른 회색(`#96A8CE`) 입자. light는 눈 전체(48px 타일), dense는 가장자리 안쪽 4px. D3 트리 눈과 같은 느낌 |
+| `snow-grain-light.png` · `snow-grain-dense.png` | 눈 위 푸른 회색(`#96A8CE`) 입자. light는 눈 전체(48px 타일), dense는 가장자리 안쪽 4px(쓰는 곳이 없어 2026-12-05 삭제). D3 트리 눈과 같은 느낌 |
 
 쓰는 버튼: 내 트리 만들기, 카카오로 시작하기, Google로 시작하기, 내 트리 링크 공유하기, 스토리용 이미지 저장. 교수님 카드에는 `button-grain.png`만.
 

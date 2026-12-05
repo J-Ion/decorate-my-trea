@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { DEPARTMENTS, pairedTreeColor, THEMES, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
+import { DEPARTMENTS, isThemeId, pairedTreeColor, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
 import {
   DEFAULT_DEMO_SESSION, DEMO_SESSION_COOKIE, demoMode, errorInfo, loginPath, readDemoSession, type DemoSession,
 } from "@/lib/data";
@@ -19,8 +19,8 @@ function randomSlug(len = 8) {
 function readSpecialTreeForm(fd: FormData) {
   const title = String(fd.get("title") ?? "").trim().slice(0, 30);
   const owner_name = String(fd.get("owner_name") ?? "").trim().slice(0, 20);
-  const themeRaw = String(fd.get("theme") ?? "chalkboard") as ThemeId;
-  const theme = Object.prototype.hasOwnProperty.call(THEMES, themeRaw) ? themeRaw : "chalkboard"; // `in`은 prototype 키도 통과
+  const themeRaw = String(fd.get("theme") ?? "chalkboard");
+  const theme: ThemeId = isThemeId(themeRaw) ? themeRaw : "chalkboard";
   const description = String(fd.get("description") ?? "").trim().slice(0, 200) || null;
   const deptRaw = String(fd.get("department") ?? "");
   const department = DEPARTMENTS.some((d) => d.id === deptRaw) ? deptRaw : null;
@@ -64,7 +64,7 @@ export async function saveMyTree(_: FormState, fd: FormData): Promise<FormState>
     if (!name) return { error: "이름을 입력해주세요." };
     if (keepStyle && !s.tree) return { error: "트리 색과 배경을 골라 주세요." };
     await writeDemoSession({ ...s, tree: keepStyle && s.tree ? { ...s.tree, name } : { name, color, theme } });
-    redirect(s.tree ? "/me?toast=saved" : "/t/demo");
+    redirect(s.tree ? "/t/demo?toast=saved" : "/t/demo");
   }
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -90,7 +90,7 @@ export async function saveMyTree(_: FormState, fd: FormData): Promise<FormState>
       return { error: "저장에 실패했어요." };
     }
     revalidatePath(`/t/${existing.slug}`);
-    redirect("/me?toast=saved"); // 수정하기는 내 트리로 (spec.md 2.3)
+    redirect(`/t/${existing.slug}?toast=saved`); // 수정하기는 내 트리로 (spec.md 2.3). /me 를 거치지 않는다
   }
   if (keepStyle) return { error: "트리 색과 배경을 골라 주세요." };
 
@@ -201,33 +201,6 @@ export async function adminResolve(fd: FormData) {
   if (error) console.error("[actions] admin_resolve_report", errorInfo(error));
   revalidatePath("/admin");
   redirect(back(error ? "failed" : restore ? "restored" : "deleted"));
-}
-
-// ---------- 내 트리 꾸미기 (spec.md 4.7) ----------
-export async function saveTreeStyle(_: FormState, fd: FormData): Promise<FormState> {
-  const color = String(fd.get("tree_color") ?? "");
-  const theme = String(fd.get("theme") ?? "") as ThemeId;
-  // 배경 + 트리 색은 4가지 짝만 저장한다 (spec.md 4.7)
-  if (!USER_THEME_IDS.includes(theme) || color !== pairedTreeColor(theme)) return { error: "트리 색과 배경을 골라 주세요." };
-  if (demoMode) {
-    const s = await readDemoSession();
-    if (!s) redirect("/login?next=/me/style");
-    if (!s.tree) return { error: "먼저 트리를 만들어 주세요." };
-    await writeDemoSession({ ...s, tree: { ...s.tree, color, theme } });
-    redirect("/me?toast=styled");
-  }
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/me/style");
-  const { data, error } = await supabase
-    .from("trees").update({ tree_color: color, theme }).eq("owner_id", user.id).eq("kind", "user").select("slug").maybeSingle();
-  if (error) {
-    console.error("[actions] saveTreeStyle", errorInfo(error));
-    return { error: "저장하지 못했어요. 잠시 후 다시 시도해 주세요." };
-  }
-  if (!data) return { error: "먼저 트리를 만들어 주세요." };
-  revalidatePath(`/t/${data.slug}`);
-  redirect("/me?toast=styled");
 }
 
 // ---------- 관리자: 교수님 트리 닫기(허락 철회)·다시 열기 (spec.md 4.6) ----------

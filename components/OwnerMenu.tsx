@@ -2,10 +2,8 @@ import Link from "next/link";
 import Toast from "@/components/Toast";
 import { demoSignOut } from "@/app/actions";
 
-// 서버 액션이 성공 후 /me?toast=… → 내 트리로 넘어오면 화면 아래 알림 (spec.md 5.1)
+// 서버 액션이 성공 후 내 트리(?toast=…)로 넘어오면 화면 아래 알림 (spec.md 5.1)
 const TOASTS: Record<string, string> = {
-  renamed: "트리 이름을 바꿨어요",
-  styled: "트리 색·테마를 바꿨어요",
   saved: "내 트리를 수정했어요",
 };
 

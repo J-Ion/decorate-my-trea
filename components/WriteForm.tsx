@@ -8,7 +8,7 @@ import OrnamentIcon from "@/components/OrnamentIcon";
 import Snow from "@/components/Snow";
 import TreeScene, { SLOTS_PER_PAGE, themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
 import {
-  DEPARTMENTS, ORNAMENTS, PROFESSOR_ORNAMENTS, deptOrnament, findKeywordEgg, findOrnament, type Ornament,
+  DEPARTMENTS, ORNAMENTS, deptOrnament, findKeywordEgg, findOrnament, type Ornament,
 } from "@/lib/constants";
 
 type Tree = {
@@ -55,14 +55,12 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
 
   const tabs = useMemo(() => {
     const t: { id: string; name: string; items: Ornament[] }[] = [];
-    const prof = PROFESSOR_ORNAMENTS.filter((o) => !o.retired).map((o) => findOrnament(o.id));
-    if (isProfessor && prof.length > 0) t.push({ id: "prof", name: "👨‍🏫 교수님 전용", items: prof });
     // findOrnament로 그림 경로(img)를 채운다 (C4)
     t.push({ id: "basic", name: "기본", items: ORNAMENTS.filter((o) => o.group === "basic" && !o.retired).map((o) => findOrnament(o.id)) });
     t.push({ id: "postech", name: "🦁 POSTECH", items: ORNAMENTS.filter((o) => o.group === "postech" && !o.retired).map((o) => findOrnament(o.id)) });
     t.push({ id: "dept", name: "학과", items: DEPARTMENTS.filter((d) => !d.retired).map((d) => deptOrnament(d.id)!) });
     return t;
-  }, [isProfessor]);
+  }, []);
   const allItems = useMemo(() => tabs.flatMap((t) => t.items), [tabs]);
 
   const [step, setStep] = useState<1 | 2>(1);

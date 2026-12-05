@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { findOrnament, isTreeColor, pairedTreeColor, THEMES, TREE_COLORS, type ThemeId, type TreeColorId } from "@/lib/constants";
+import { findOrnament, isThemeId, isTreeColor, pairedTreeColor, THEMES, TREE_COLORS, type ThemeId, type TreeColorId } from "@/lib/constants";
 import { TOTAL_BULBS } from "@/lib/season";
 import BULB_POS from "@/public/tree/bulbs.json";
 import OrnamentIcon from "./OrnamentIcon";
@@ -49,8 +49,7 @@ function stageOf(season: SceneSeason): 1 | 2 | 3 | 4 {
  * 칠판(교수님)은 D8 시안대로 베이지 트리. 예전 id 는 artAs 그림, 그 조합이 짝이 아니면 테마의 짝 트리.
  */
 export function treeArt(theme: string, treeColor?: string | null): { theme: ThemeId; tree: TreeColorId } {
-  // 모르는 id(prototype 키 포함)는 classic — themeOf 와 같은 규칙
-  const id: ThemeId = Object.prototype.hasOwnProperty.call(THEMES, theme) ? (theme as ThemeId) : "classic";
+  const id: ThemeId = isThemeId(theme) ? theme : "classic"; // 모르는 id(prototype 키 포함)는 classic
   const raw = THEMES[id];
   const artTheme = raw.artAs ?? id;
   if (artTheme === "chalkboard") return { theme: artTheme, tree: "beige" };
@@ -242,7 +241,7 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
         aria-pressed={ponixRed}
         className="absolute bottom-[1%] left-[2%] min-h-11 w-[16%] min-w-11"
       >
-        <span key={ponixHop} className={`block ${ponixHop ? "ponix-hop" : ""}`}><Ponix tap={ponixRed} /></span>
+        <span key={ponixHop} className={`block ${ponixHop ? "ponix-hop" : ""}`}><Ponix tap={ponixRed} hopped={ponixHop > 0} /></span>
       </button>}
 
       {sleigh && <div aria-hidden className="sleigh pointer-events-none fixed left-0 top-[18%] z-50 text-5xl">🦌🦌🛷🎅</div>}
@@ -259,15 +258,18 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
 
 /**
  * 포닉스 (POSTECH 공식 캐릭터, D6 · spec.md 4.3). 평소엔 기본 포즈, 레드 트리인 동안 엄지척.
- * 두 그림 모두 512×512·발끝 맞춤이라 바꿔 끼워도 제자리. 둘 다 처음부터 불러 두어 바꿀 때 깜빡이지 않게 한다.
+ * 두 그림 모두 512×512·발끝 맞춤이라 바꿔 끼워도 제자리. 엄지척 그림은 처음 누른 뒤부터 받는다
+ * (누르지 않는 방문자는 받지 않음). 받는 동안은 기본 포즈를 그대로 보여 빈칸이 생기지 않게 한다.
  */
-function Ponix({ tap }: { tap: boolean }) {
+function Ponix({ tap, hopped }: { tap: boolean; hopped: boolean }) {
+  const [tapReady, setTapReady] = useState(false);
+  const showTap = tap && tapReady;
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- 작은 정적 SVG라 최적화 불필요 */}
-      <img src="/ponix.svg" alt="" width={512} height={512} draggable={false} className={`h-auto w-full ${tap ? "hidden" : "block"}`} />
+      <img src="/ponix.svg" alt="" width={512} height={512} draggable={false} className={`h-auto w-full ${showTap ? "hidden" : "block"}`} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/ponix-tap.svg" alt="" width={512} height={512} draggable={false} className={`h-auto w-full ${tap ? "block" : "hidden"}`} />
+      {hopped && <img src="/ponix-tap.svg" alt="" width={512} height={512} draggable={false} onLoad={() => setTapReady(true)} className={`h-auto w-full ${showTap ? "block" : "hidden"}`} />}
     </>
   );
 }

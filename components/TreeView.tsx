@@ -10,7 +10,6 @@ import StoryCard from "@/components/StoryCard";
 import LineIcon from "@/components/LineIcon";
 import Countdown from "@/components/Countdown";
 import Snow from "@/components/Snow";
-import { createClient } from "@/lib/supabase/client";
 import { TOTAL_BULBS } from "@/lib/season";
 import { useRevealRefresh } from "@/components/useRevealRefresh";
 
@@ -135,6 +134,8 @@ export default function TreeView(p: Props) {
   }
 
   async function report(id: string) {
+    // 신고 때만 불러온다: Supabase 브라우저 클라이언트(약 67KB)를 방문자 첫 로딩에서 뺀다
+    const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
     const { error } = await supabase.rpc("report_letter", { p_letter_id: id });
     // 응답을 기다리는 동안 창을 닫고 다른 편지를 열었으면 그 창과 포커스는 건드리지 않는다
@@ -194,7 +195,7 @@ export default function TreeView(p: Props) {
           <SiteLogo className="text-base" />
           {/* D-day 배지 (D7): POSTECH Red */}
           <span className="rounded-full bg-postech-red px-3 py-1 text-white">
-            {revealed ? "🎁 편지 오픈!" : <Countdown target={p.revealAt} compact />}
+            {revealed ? "🎁 편지 오픈!" : <Countdown target={p.revealAt} />}
           </span>
         </nav>
 

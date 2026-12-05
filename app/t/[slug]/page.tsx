@@ -85,6 +85,7 @@ export default async function TreePage({ params, searchParams }: Params) {
       isLoggedIn={!!user}
       season={season}
       revealAt={revealAt.toISOString()}
+      serverNow={Date.now()}
       shareUrl={shareUrl}
       justAdded={added === "1"}
       egg={egg}

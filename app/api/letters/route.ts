@@ -56,6 +56,8 @@ export async function POST(req: NextRequest) {
   const nickname = String(body.nickname ?? "").trim().slice(0, 20) || "익명의 산타";
   const isConfession = body.isConfession === true;
   const ornamentType = String(body.ornamentType ?? "");
+  // 편지 한 장마다 화면이 만드는 id — 응답을 못 받고 다시 보내도 한 번만 저장된다 (spec.md 5.2)
+  const letterId = typeof body.letterId === "string" && UUID.test(body.letterId) ? body.letterId : null;
 
   // 실서버는 UUID 형식만 받는다. 데모 트리 id("demo", "demo-prof")는 UUID가 아니므로
   // 데모 모드에서는 빈 값만 거절하고, 아래 검증은 실서버와 똑같이 거친다 (spec.md 5.2)
@@ -69,7 +71,15 @@ export async function POST(req: NextRequest) {
   if (hasBannedWord(content) || hasBannedWord(nickname))
     return reply({ error: "따뜻한 말로 다시 써볼까요? 🎄" }, 400);
 
-  if (!isConfigured) return NextResponse.json({ ok: true, demo: true });
+  if (!isConfigured) {
+    // 실서버에서 Supabase 설정이 빠지면 편지를 버리면서 성공이라고 답하게 된다 — 실패로 알린다.
+    // 실서버만 https NEXT_PUBLIC_SITE_URL 을 넣는다 (QA 데모 프로젝트는 환경변수 없이 배포, 로컬은 http, spec.md 1.1)
+    if (process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://")) {
+      console.error("[letters] 실서버인데 Supabase 환경변수가 없음 — Vercel 환경변수를 확인하고 다시 빌드하세요");
+      return reply({ error: "편지를 달지 못했어요. 잠시 후 다시 시도해주세요." }, 503);
+    }
+    return NextResponse.json({ ok: true, demo: true });
+  }
 
   // 솔트가 없으면 해시만으로 IP 를 되짚을 수 있고, 나중에 솔트를 넣는 순간 작성 제한 기록이 끊긴다.
   // 편지 쓰기를 막지는 않되(오픈 중 장애 방지) 배포 설정 누락이 로그에 매번 남게 한다.
@@ -93,7 +103,7 @@ export async function POST(req: NextRequest) {
   }
 
   // 검증 → 해시 → submit_letter() 1회 (트리 확인·작성 제한·저장을 DB 한 트랜잭션에서)
-  const { data, error } = await admin.rpc("submit_letter", {
+  const args = {
     p_tree_id: treeId,
     p_ornament_type: ornamentType,
     p_nickname: nickname,
@@ -101,7 +111,14 @@ export async function POST(req: NextRequest) {
     p_is_confession: isConfession,
     p_ip_hash: hash(salt, ip),
     p_client_hash: hash(salt, anonId),
-  });
+  };
+  let { data, error } = await admin.rpc("submit_letter", letterId ? { ...args, p_letter_id: letterId } : args);
+  // 0013 이 적용되기 전 DB 에는 p_letter_id 인자가 없다 (PGRST202: 맞는 함수 없음).
+  // 배포가 마이그레이션보다 먼저 나가도 편지 쓰기가 멈추지 않게 예전 방식으로 한 번 더 부른다 (중복 방지만 빠짐)
+  if (error?.code === "PGRST202" && letterId) {
+    console.error("[letters] submit_letter(p_letter_id) 없음 — 운영 DB 에 0013 을 적용하세요");
+    ({ data, error } = await admin.rpc("submit_letter", args));
+  }
 
   if (error) {
     // details 는 남기지 않는다: 제약 위반이면 행 전체(닉네임·편지 본문·ip_hash)가 담긴다

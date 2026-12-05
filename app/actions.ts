@@ -145,14 +145,19 @@ async function ensureTreeOpen(supabase: Awaited<ReturnType<typeof createClient>>
   return true;
 }
 
-export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promise<FormState> {
-  if (demoMode) return { error: "데모라 저장되지 않아요. 실서버에서는 만들자마자 열린 트리가 돼요." };
+export async function adminCreateSpecialTree(_: EditFormState, fd: FormData): Promise<EditFormState> {
+  // 실패하면 보낸 값을 돌려줘 폼을 다시 채운다 (adminUpdateSpecialTree 와 같음)
+  const values = Object.fromEntries(
+    ["title", "owner_name", "description", "theme", "department"].map((k) => [k, String(fd.get(k) ?? "")]),
+  );
+  const fail = (error: string) => ({ error, values });
+  if (demoMode) return fail("데모라 저장되지 않아요. 실서버에서는 만들자마자 열린 트리가 돼요.");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "로그인이 필요해요." };
+  if (!user) return fail("로그인이 필요해요.");
   const v = readSpecialTreeForm(fd);
   const kind = fd.get("kind") === "special" ? "special" : "professor";
-  if (!v.title || !v.owner_name) return { error: "제목과 이름을 입력해주세요." };
+  if (!v.title || !v.owner_name) return fail("제목과 이름을 입력해주세요.");
   const slugRaw = String(fd.get("slug") ?? "").trim().toLowerCase();
   const fixedSlug = /^[a-z0-9-]{4,40}$/.test(slugRaw) ? slugRaw : null;
 
@@ -165,7 +170,7 @@ export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promis
     });
     if (error) {
       console.error("[actions] admin_create_special_tree", errorInfo(error));
-      return { error: CREATE_FAILED };
+      return fail(CREATE_FAILED);
     }
     const r = (data ?? {}) as { ok?: boolean; error?: string; id?: string };
     if (r.ok) {
@@ -177,9 +182,9 @@ export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promis
       revalidatePath("/professors");
       redirect(`/admin?tab=list&toast=${opened ? "created" : "created_closed"}`); // 목록 탭 맨 위에 보인다
     }
-    if (r.error !== "slug_taken" || fixedSlug) return { error: CREATE_ERRORS[r.error ?? ""] ?? CREATE_FAILED };
+    if (r.error !== "slug_taken" || fixedSlug) return fail(CREATE_ERRORS[r.error ?? ""] ?? CREATE_FAILED);
   }
-  return { error: "잠시 후 다시 시도해주세요." };
+  return fail("잠시 후 다시 시도해주세요.");
 }
 
 export async function adminResolve(fd: FormData) {

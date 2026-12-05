@@ -21,7 +21,8 @@ const STORAGE_KEY = "postech-tree:reveal-refresh";
 export type RevealPhase = "idle" | "opening" | "failed";
 
 // path: 진행 중이던 트리 주소(pathname). 다른 화면·다른 트리에서는 이어받지 않는다 (spec.md 4.5)
-type Progress = { at: number; attempt: number; path: string };
+// skew: 서버 시각 - 폰 시각. 오류 화면(error.tsx)도 같은 보정으로 공개 시각을 판단한다
+type Progress = { at: number; attempt: number; path: string; skew?: number };
 
 const here = () => window.location.pathname;
 
@@ -56,9 +57,12 @@ const retryDelay = (attempt: number) => jittered(RETRY_MS[Math.min(attempt, RETR
  * phase: idle(공개 전·이미 공개) · opening(공개 시각이 지나 꺼내는 중) · failed(재시도를 다 씀)
  * retry: failed일 때 사람이 누르는 "다시 시도"
  */
-export function useRevealRefresh(revealAt: string, revealed: boolean, maxJitterMs: number) {
+export function useRevealRefresh(revealAt: string, revealed: boolean, maxJitterMs: number, serverNow: number) {
   const router = useRouter();
   const at = new Date(revealAt).getTime();
+  // 폰 시계와 서버 시계의 차이. 처음 그린 화면 기준으로 한 번만 잰다 (새로 고침마다 다시 재면 예약이 흔들린다).
+  // 폰이 90초 빠르면 공개 전에 재시도를 다 써 버리고 정작 0시에는 아무것도 하지 않게 된다
+  const [skew] = useState(() => serverNow - Date.now());
   const [pending, startRefresh] = useTransition();
   const attemptRef = useRef(0);
   const [sent, setSent] = useState(0); // 이 탭에서 보낸 요청 수 (다시 연 화면은 이어받음)
@@ -67,28 +71,29 @@ export function useRevealRefresh(revealAt: string, revealed: boolean, maxJitterM
   const fire = useCallback(() => {
     const n = attemptRef.current + 1;
     attemptRef.current = n;
-    writeProgress({ at, attempt: n, path: here() });
+    writeProgress({ at, attempt: n, path: here(), skew });
     setSent(n);
     // 앞 요청이 끝날 때까지 pending이 true라, 다음 재시도는 그 뒤에 잡힌다 (요청이 겹치지 않음)
     startRefresh(() => router.refresh());
-  }, [at, router]);
+  }, [at, router, skew]);
 
   // 첫 요청 예약 (또는 브라우저 새로 고침으로 다시 열린 화면이면 이어받기)
   useEffect(() => {
     if (!Number.isFinite(at)) return;
+    const now = () => Date.now() + skew;
     if (revealed) {
       const done = readProgress();
       if (done?.at === at && done.path === here()) writeProgress(null); // 다른 트리의 기록은 그대로 둔다
       return;
     }
     const resumed = readProgress();
-    if (resumed && resumed.at === at && resumed.path === here() && Date.now() <= at + LATE_WINDOW_MS) {
+    if (resumed && resumed.at === at && resumed.path === here() && now() <= at + LATE_WINDOW_MS) {
       attemptRef.current = resumed.attempt;
       setSent(resumed.attempt);
       setDue(true);
       return; // 다음 요청은 아래 재시도 effect가 잡는다
     }
-    if (Date.now() > at + LATE_WINDOW_MS) return;
+    if (now() > at + LATE_WINDOW_MS) return;
 
     const jitter = Math.random() * maxJitterMs; // 화면마다 한 번만 뽑는다 (탭을 오가도 내 차례는 그대로)
     let dueTimer: ReturnType<typeof setTimeout> | undefined;
@@ -97,7 +102,7 @@ export function useRevealRefresh(revealAt: string, revealed: boolean, maxJitterM
     function schedule() {
       clearTimeout(dueTimer);
       clearTimeout(fireTimer);
-      const left = at - Date.now();
+      const left = at - now();
       if (left > MAX_TIMEOUT_MS) {
         dueTimer = setTimeout(schedule, MAX_TIMEOUT_MS); // 25일 넘게 열어 둔 화면
         return;
@@ -118,7 +123,7 @@ export function useRevealRefresh(revealAt: string, revealed: boolean, maxJitterM
       clearTimeout(fireTimer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [at, revealed, maxJitterMs, fire]);
+  }, [at, revealed, maxJitterMs, fire, skew]);
 
   // 요청이 끝났는데 아직 공개 전 화면이면 다음 재시도
   useEffect(() => {
@@ -164,6 +169,6 @@ const noSubscribe = () => () => {};
 function errorRecoveryPhase(): RevealPhase {
   const p = readProgress();
   // 다른 화면(예: /me/style)의 오류는 공개 재시도와 무관 → 원래 오류 화면
-  if (!p || p.path !== here() || Date.now() > p.at + LATE_WINDOW_MS) return "idle";
+  if (!p || p.path !== here() || Date.now() + (p.skew ?? 0) > p.at + LATE_WINDOW_MS) return "idle";
   return p.attempt >= MAX_ATTEMPTS ? "failed" : "opening";
 }

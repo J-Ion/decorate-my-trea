@@ -252,13 +252,18 @@ export async function getRevealAt(): Promise<Date> {
  * DB 기준 공개 여부 (is_revealed()). 화면의 "공개됨"을 서버 시계·캐시된 reveal_at 대신 RLS와 같은 기준으로 맞춘다.
  * 데모 모드나 조회 실패면 null → 호출한 쪽이 시계로 판단한다 (본문 권한은 어차피 DB가 강제).
  */
+// 0시 직후 새로 고침이 몰릴 때 요청마다 RPC 를 부르지 않도록, true 만 잠깐 기억한다.
+// false 는 기억하지 않는다 (0시에 바로 열려야 함). 리허설(S9)에서 reveal_at 을 미래로 되돌리면 최대 1분 늦게 반영
+let revealedSeenAt = 0;
 export async function getIsRevealed(): Promise<boolean | null> {
   if (!isConfigured) return null;
+  if (Date.now() - revealedSeenAt < REVEAL_AT_TTL_MS) return true;
   const { data, error } = await createPublicClient().rpc("is_revealed");
   if (error) {
     console.error("[data] is_revealed", errorInfo(error));
     return null;
   }
+  if (data === true) revealedSeenAt = Date.now();
   return typeof data === "boolean" ? data : null;
 }
 
@@ -287,6 +292,7 @@ export async function getLetters(treeId: string): Promise<LetterRow[]> {
     .from("letters")
     .select("id, ornament_type, nickname, content, is_confession, created_at")
     .eq("tree_id", treeId)
+    .eq("hidden", false) // 관리자는 RLS 로 신고된(숨긴) 편지도 읽을 수 있다 — 관리자가 주인인 교수님 트리에 섞이지 않게
     .order("created_at", { ascending: true });
   // 실패를 빈 배열로 삼키면 0시에 "편지 오픈"인데 장식을 눌러도 아무것도 열리지 않는다.
   // throw 해서 app/error.tsx 의 공개 재시도(C12)로 넘긴다 (spec.md 2.3)

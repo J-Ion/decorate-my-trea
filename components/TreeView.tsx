@@ -22,6 +22,7 @@ type Props = {
   isLoggedIn: boolean;
   season: SceneSeason & { started: boolean };
   revealAt: string;
+  serverNow: number; // 폰 시계가 틀려도 0시 새로 고침을 서버 시각에 맞춘다
   shareUrl: string;
   justAdded: boolean;
   egg?: string;
@@ -103,7 +104,7 @@ export default function TreeView(p: Props) {
   const canOpen = canRead && revealed && readable.length > 0;
   useEffect(() => { if (canOpen) preloadLetterArt(); }, [canOpen]);
   // 0시에 요청을 흩는 범위: 편지를 읽을 주인·열람 링크는 짧게, 방문자는 길게 (spec.md 4.5)
-  const reveal = useRevealRefresh(p.revealAt, revealed, canRead ? 30_000 : 120_000);
+  const reveal = useRevealRefresh(p.revealAt, revealed, canRead ? 30_000 : 120_000, p.serverNow);
 
   // 같은 문구를 연달아 띄워도 스크린 리더가 다시 읽게 한 번 비웠다가 넣고, 앞 타이머는 지운다
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

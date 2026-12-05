@@ -251,3 +251,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .letter-envelope-closed, .letter-envelope-open, .letter-envelope-leaving, .letter-sheet, .letter-turn { animation: none; }
 }
+
+/* 편지·공유 창이 떠 있는 동안 뒤의 트리 화면이 스크롤되지 않게 (아이폰에서 어두운 배경을 밀면 페이지가 움직였다) */
+html:has([aria-modal="true"]) { overflow: hidden; }

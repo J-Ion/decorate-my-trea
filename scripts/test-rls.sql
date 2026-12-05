@@ -1118,3 +1118,63 @@ do $$ begin
 end $$;
 reset role;
 \echo '=== 0012 테스트 통과'
+
+\echo '--- 0013: 숨긴 편지는 상한에서 빼기 · 같은 편지 다시 보내기 · 공개 전 신고 금지 · 관리자 테마 목록'
+\i supabase/migrations/0013_audit_fixes.sql
+\i supabase/migrations/0013_audit_fixes.sql
+insert into public.trees (id, owner_id, slug, title, owner_name, kind, is_open) values
+ ('10000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-00000000000a', 'audit-0013-tree', '꽉 찬 트리', '주인', 'special', true);
+-- 신고로 숨긴 스팸 1000개
+insert into public.letters (tree_id, ornament_type, nickname, content, hidden, reported)
+select '10000000-0000-0000-0000-000000000013', 'ball', '스팸', '스팸 ' || i, true, true from generate_series(1, 1000) i;
+set role service_role;
+do $$ declare v jsonb; v2 jsonb; begin
+  v := public.submit_letter('10000000-0000-0000-0000-000000000013', 'ball', '친구', '숨긴 편지는 안 셈', false, 'ip-13', 'client-13');
+  if (v ->> 'ok')::boolean is not true then raise exception 'hidden letters SHOULD NOT count toward tree_full: %', v; end if;
+  raise notice 'ok: 숨긴 편지 1000개가 있어도 새 편지를 받음';
+
+  v := public.submit_letter('10000000-0000-0000-0000-000000000013', 'ball', '친구', '한 번만', false, 'ip-13b', 'client-13b', '30000000-0000-0000-0000-000000000013');
+  v2 := public.submit_letter('10000000-0000-0000-0000-000000000013', 'ball', '친구', '한 번만', false, 'ip-13c', 'client-13c', '30000000-0000-0000-0000-000000000013');
+  if (v2 ->> 'ok')::boolean is not true or v2 ->> 'id' <> v ->> 'id' then raise exception 'retry SHOULD return same id: % %', v, v2; end if;
+  if (select count(*) from public.letters where content = '한 번만') <> 1 then raise exception 'retry SHOULD NOT duplicate'; end if;
+  v := public.submit_letter('10000000-0000-0000-0000-000000000001', 'ball', '친구', '다른 트리', false, 'ip-13d', 'client-13d', '30000000-0000-0000-0000-000000000013');
+  if v ->> 'error' is distinct from 'invalid_letter_id' then raise exception 'other tree id SHOULD be rejected: %', v; end if;
+  raise notice 'ok: 같은 편지를 다시 보내도 한 장';
+end $$;
+reset role;
+insert into public.letters (tree_id, ornament_type, nickname, content)
+select '10000000-0000-0000-0000-000000000013', 'ball', '친구', '보이는 ' || i from generate_series(1, 998) i;
+set role service_role;
+do $$ declare v jsonb; begin
+  v := public.submit_letter('10000000-0000-0000-0000-000000000013', 'ball', '친구', '1001번째', false, 'ip-13e', 'client-13e');
+  if v ->> 'error' is distinct from 'tree_full' then raise exception 'visible 1000 SHOULD be full: %', v; end if;
+  raise notice 'ok: 보이는 편지 1000개면 tree_full';
+end $$;
+reset role;
+update public.app_config set reveal_at = now() + interval '1 day';
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  perform public.report_letter((select id from public.letters where content = '한 번만'));
+  raise exception 'SHOULD NOT report before reveal';
+exception when raise_exception then
+  if sqlerrm <> 'not revealed' then raise; end if;
+  raise notice 'ok: 공개 전에는 신고 불가';
+end $$;
+reset role;
+do $$ begin
+  if (select hidden from public.letters where content = '한 번만') then raise exception 'letter SHOULD stay visible'; end if;
+end $$;
+update public.app_config set reveal_at = now() - interval '1 minute';
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+select public.report_letter((select id from public.letters where content = '한 번만'));
+do $$ declare v jsonb; begin
+  v := public.admin_create_special_tree('숲 테마', '교수님', 'prof-forest', 'professor', 'forest');
+  if (v ->> 'ok')::boolean is not true then raise exception 'forest theme SHOULD be accepted: %', v; end if;
+  v := public.admin_update_special_tree((v ->> 'id')::uuid, '숲 테마', '교수님', 'charcoal');
+  if (v ->> 'ok')::boolean is not true then raise exception 'charcoal theme SHOULD be accepted: %', v; end if;
+  v := public.admin_create_special_tree('없는 테마', '교수님', 'prof-nope', 'professor', 'neon');
+  if v ->> 'error' is distinct from 'invalid_theme' then raise exception 'unknown theme SHOULD be rejected: %', v; end if;
+  raise notice 'ok: 공개 뒤 신고 가능 · 관리자 테마 목록이 앱과 같음';
+end $$;
+reset role;
+\echo '=== 0013 테스트 통과'

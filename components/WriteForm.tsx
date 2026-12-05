@@ -31,9 +31,19 @@ function reducedMotion() {
 }
 
 // 응답 코드별 오류 제목 (spec.md 3장 5). 본문은 서버 문구를 그대로 쓴다 — 응답 형식(5.2)은 그대로
+// crypto.randomUUID 가 없는 예전 인앱 브라우저(iOS 15.4 미만 등)에서도 중복 방지가 동작하게 v4 UUID 를 직접 만든다
+function newLetterId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 function errorTitle(status: number, code?: unknown) {
   if (status === 400 && code === "invalid_ornament") return "고를 수 없는 장식이에요"; // 선택지에서 빠진 장식 (예전 화면)
-  if (status === 400) return "쓸 수 없는 말이 들어 있어요"; // 길이는 보내기 전에 검사하므로 나머지 400은 대부분 금칙어
+  if (status === 400) return "쓸 수 없는 말이 들어 있어요"; // 길이는 보내기 전에 검사(submit)하므로 나머지 400은 대부분 금칙어
   if (status === 404) return "트리를 찾을 수 없어요";
   if (status === 429) return "잠시만 쉬었다 써 주세요";
   return "편지를 달지 못했어요";
@@ -70,6 +80,9 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const sent = useRef(false);
+  // 다시 보내도 같은 값: 응답만 잃은 편지가 두 장 달리지 않게. 내용을 고쳐 보내면 새 id —
+  // 같은 id면 서버가 먼저 저장된 편지를 성공으로 돌려주어 고친 내용이 조용히 버려진다
+  const letterId = useRef<{ id: string; key: string } | undefined>(undefined);
   const firstStep = useRef(true);
 
   const egged = findKeywordEgg(content);
@@ -141,14 +154,19 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
 
   async function submit() {
     setError(null);
-    if (!content.trim()) return setError({ title: "편지를 써 주세요", body: "한 글자 이상 써야 트리에 달 수 있어요." });
+    const length = content.trim().length; // 서버(route.ts)와 같은 셈법
+    if (!length) return setError({ title: "편지를 써 주세요", body: "한 글자 이상 써야 트리에 달 수 있어요." });
+    // 한글 입력 중에는 maxLength 를 한 글자 넘길 수 있다
+    if (length > 1000) return setError({ title: "편지가 너무 길어요", body: `${length - 1000}자를 줄여 주세요.` });
+    const key = JSON.stringify([ornament, nickname, content, confession]);
+    if (letterId.current?.key !== key) letterId.current = { id: newLetterId(), key };
     setSending(true);
     let res: Response;
     try {
       res = await fetch("/api/letters", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ treeId: tree.id, ornamentType: ornament, nickname, content, isConfession: confession }),
+        body: JSON.stringify({ treeId: tree.id, ornamentType: ornament, nickname, content, isConfession: confession, letterId: letterId.current.id }),
       });
     } catch {
       setSending(false);

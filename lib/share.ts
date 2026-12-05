@@ -186,6 +186,13 @@ export async function makeStoryImage(node: HTMLElement): Promise<StoryImage> {
     withTimeout(imagesReady(node), 6000),
   ]);
   await withTimeout(inlineImages(node), 5000).catch(() => {});
+  // 나무는 CSS 배경(TreeScene 의 Layer)이라 아래 <img> 검사에 걸리지 않는다. 미리 받아 보고 못 받으면 저장하지 않는다
+  for (const el of node.querySelectorAll<HTMLElement>("[style*='/tree/tree-']")) {
+    const url = /url\(\s*["']?([^"')]+)/.exec(el.style.backgroundImage)?.[1];
+    if (!url) continue;
+    const res = await withTimeout(fetch(url, { cache: "force-cache" }), 6000).catch(() => null);
+    if (!res?.ok) throw new Error("tree image");
+  }
   for (const img of node.querySelectorAll("img")) {
     if (img.src.startsWith("data:")) continue;
     if (img.src.includes("/tree/tree-")) throw new Error("tree image"); // 나무가 빠진 이미지는 저장하지 않는다

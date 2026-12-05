@@ -6,7 +6,7 @@ export const REVEAL_AT = Number.isNaN(revealAtEnv.getTime()) ? new Date(DEFAULT_
 
 export const SITE_NAME = "포스텍 트리";
 /**
- * 링크 미리보기 이미지 (app/opengraph-image.png, D9 B안 — spec.md 5.1 "링크 미리보기").
+ * 링크 미리보기 이미지 (app/opengraph-image.png, D9 A안 — spec.md 5.1 "링크 미리보기").
  * 페이지가 openGraph·twitter 를 따로 정하면 루트 이미지가 빠지므로 그런 페이지는 이것을 images 에 다시 넣는다.
  * alt 는 app/opengraph-image.alt.txt 와 같게 둔다.
  */
@@ -14,7 +14,7 @@ export const OG_IMAGE = {
   url: "/opengraph-image.png",
   width: 1200,
   height: 630,
-  alt: "포스텍 트리 — 친구의 트리에 익명 편지를 달아 주세요. 12월 25일 0시, 모든 편지가 한꺼번에 열려요.",
+  alt: "포스텍 트리 — 친구의 트리에 익명 편지를 달아 주세요. 편지는 12월 25일 0시에 열려요.",
 };
 // 공유 링크·OG 기준 주소. 환경변수가 없으면 Vercel 배포 주소를 쓴다 (QA용 데모 배포에서 공유 링크가 localhost가 되지 않도록, spec.md 1.1).
 const vercelHost =

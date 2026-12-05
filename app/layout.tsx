@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: `${SITE_NAME} 🎄 크리스마스 트리를 꾸며주세요`,
   description: SITE_DESCRIPTION,
-  // 이미지는 app/opengraph-image.png 한 장(D9 B안)을 Next.js 파일 규칙이 모든 페이지에 넣는다 (spec.md 5.1 "링크 미리보기", F2)
+  // 이미지는 app/opengraph-image.png 한 장(D9 A안)을 Next.js 파일 규칙이 모든 페이지에 넣는다 (spec.md 5.1 "링크 미리보기", F2)
   openGraph: {
     title: `${SITE_NAME} 🎄`,
     description: SITE_DESCRIPTION,

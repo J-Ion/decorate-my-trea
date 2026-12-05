@@ -1031,3 +1031,90 @@ do $$ begin
 exception when check_violation then raise notice 'ok: 일반 트리 칠판은 계속 거부 (0006)'; end $$;
 reset role;
 \echo '=== 0011 테스트 통과'
+
+\echo '--- 0012: 교수님 트리는 만들면 바로 열림 · 하트 중단 · 열기/닫기 (S7·D7, spec.md 4.6)'
+reset role;
+insert into public.professor_likes (tree_id, user_id) values
+ ('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000b') on conflict do nothing;
+create temp table before_0012 as
+  select (select count(*) from public.professor_likes) as likes,
+         (select string_agg(slug || is_open::text, ',' order by slug) from public.trees) as opens;
+\i supabase/migrations/0012_professor_open_on_create.sql
+\i supabase/migrations/0012_professor_open_on_create.sql
+do $$ begin
+  if (select likes from before_0012) <> (select count(*) from public.professor_likes) or (select likes from before_0012) = 0 then
+    raise exception 'professor_likes SHOULD STAY';
+  end if;
+  if (select opens from before_0012) <> (select string_agg(slug || is_open::text, ',' order by slug) from public.trees) then
+    raise exception 'is_open of existing trees SHOULD STAY';
+  end if;
+  raise notice 'ok: 하트 값과 기존 트리의 is_open 은 그대로';
+end $$;
+
+set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ declare v jsonb; begin
+  v := public.admin_create_special_tree('제목', '이름', 'prof-s7-evil');
+  if v ->> 'error' is distinct from 'not_allowed' then raise exception 'non-admin SHOULD NOT create: %', v; end if;
+  raise notice 'ok: 일반 사용자는 만들 수 없음';
+end $$;
+do $$ begin
+  perform public.toggle_professor_like('10000000-0000-0000-0000-000000000003');
+  raise exception 'SHOULD NOT CALL toggle_professor_like';
+exception when insufficient_privilege then raise notice 'ok: 로그인 사용자도 하트 실행 불가'; end $$;
+do $$ begin
+  perform public.admin_set_tree_open('10000000-0000-0000-0000-000000000003', false);
+  raise exception 'non-admin SHOULD NOT close';
+exception when raise_exception then
+  if sqlerrm <> 'not allowed' then raise; end if;
+  raise notice 'ok: 일반 사용자는 닫을 수 없음';
+end $$;
+
+reset role; set role anon; set request.jwt.sub = '';
+do $$ begin
+  perform public.admin_create_special_tree('제목', '이름', 'prof-s7-anon');
+  raise exception 'anon SHOULD NOT create';
+exception when insufficient_privilege then raise notice 'ok: anon 은 만들기 실행 불가'; end $$;
+do $$ begin
+  if exists (select 1 from public.list_professors() where not is_open or slug is null) then raise exception 'LEAK: closed tree in list'; end if;
+  if exists (select 1 from public.list_professors() where id = '10000000-0000-0000-0000-000000000002') then raise exception 'LEAK: closed prof-kim'; end if;
+  if not exists (select 1 from public.list_professors() where slug = 'prof-lee') then raise exception 'open tree should be listed'; end if;
+  raise notice 'ok: 목록은 열린 트리만';
+end $$;
+
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ declare v jsonb; first_slug text; begin
+  v := public.admin_create_special_tree('S7 트리', 'S7 교수님', 'prof-s7', 'professor', 'chalkboard', 'hss');
+  if (v ->> 'ok')::boolean is not true then raise exception 'admin should create: %', v; end if;
+  if not (select is_open from public.trees where slug = 'prof-s7') then raise exception 'SHOULD CREATE OPEN'; end if;
+  if not exists (select 1 from public.list_professors() where slug = 'prof-s7') then raise exception 'new tree should be listed'; end if;
+  -- 만든 순서로 준다 (0010 그대로) — /admin 이 뒤집어 최근 만든 순으로 보인다
+  select slug into first_slug from public.admin_list_special_trees() offset (select count(*) - 1 from public.admin_list_special_trees());
+  if first_slug is distinct from 'prof-s7' then raise exception 'admin list should end with newest: %', first_slug; end if;
+  raise notice 'ok: 관리자가 만들면 바로 열리고 목록 맨 끝(화면에서는 맨 위)';
+end $$;
+
+reset role; set role service_role;
+do $$ declare v jsonb; begin
+  v := public.submit_letter((select id from public.trees where slug = 'prof-s7'), 'thanks', '학생', '감사합니다', false, 'ip-s7', 'client-s7');
+  if (v ->> 'ok')::boolean is not true then raise exception 'open tree should accept: %', v; end if;
+end $$;
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+select public.admin_set_tree_open((select id from public.trees where slug = 'prof-s7'), false);
+do $$ begin
+  if exists (select 1 from public.list_professors() where slug = 'prof-s7') then raise exception 'closed tree SHOULD leave list'; end if;
+  if not exists (select 1 from public.admin_list_special_trees() where slug = 'prof-s7' and not is_open) then raise exception 'admin should still see closed tree'; end if;
+end $$;
+reset role; set role service_role;
+do $$ declare v jsonb; begin
+  v := public.submit_letter((select id from public.trees where slug = 'prof-s7'), 'thanks', '학생', '닫힌 뒤', false, 'ip-s7b', 'client-s7b');
+  if v ->> 'error' is distinct from 'tree_not_found' then raise exception 'closed tree SHOULD reject: %', v; end if;
+  raise notice 'ok: 닫으면 목록에서 빠지고 편지 거부';
+end $$;
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+select public.admin_set_tree_open((select id from public.trees where slug = 'prof-s7'), true);
+do $$ begin
+  if public.get_ornament_count((select id from public.trees where slug = 'prof-s7')) <> 1 then raise exception 'letter SHOULD STAY after reopen'; end if;
+  raise notice 'ok: 다시 열면 편지가 그대로';
+end $$;
+reset role;
+\echo '=== 0012 테스트 통과'

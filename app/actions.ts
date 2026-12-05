@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { DEPARTMENTS, pairedTreeColor, THEMES, USER_THEME_IDS, type ThemeId } from "@/lib/constants";
 import {
-  DEFAULT_DEMO_SESSION, DEMO_SESSION_COOKIE, demoMode, demoProfessorBaseCount, errorInfo, loginPath, readDemoSession, type DemoSession,
+  DEFAULT_DEMO_SESSION, DEMO_SESSION_COOKIE, demoMode, errorInfo, loginPath, readDemoSession, type DemoSession,
 } from "@/lib/data";
 import { safeNext } from "@/lib/safe-next";
 
@@ -132,6 +132,19 @@ const CREATE_ERRORS: Record<string, string> = {
 };
 const CREATE_FAILED = "트리를 만들지 못했어요. 잠시 후 다시 시도해 주세요.";
 
+// 방금 만든 특별 트리가 열려 있는지 확인하고, 닫혀 있으면 연다. 읽기에 실패하면 열기를 한 번 시도해 결과로 판단한다
+async function ensureTreeOpen(supabase: Awaited<ReturnType<typeof createClient>>, treeId: string): Promise<boolean> {
+  const { data, error } = await supabase.from("trees").select("is_open").eq("id", treeId).maybeSingle();
+  if (error) console.error("[actions] read is_open after create", errorInfo(error));
+  if (data?.is_open === true) return true;
+  const { error: openError } = await supabase.rpc("admin_set_tree_open", { p_tree_id: treeId, p_open: true });
+  if (openError) {
+    console.error("[actions] admin_set_tree_open after create", errorInfo(openError));
+    return false;
+  }
+  return true;
+}
+
 export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promise<FormState> {
   if (demoMode) return { error: "데모라 저장되지 않아요. 실서버에서는 만들자마자 열린 트리가 돼요." };
   const supabase = await createClient();
@@ -143,8 +156,7 @@ export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promis
   const slugRaw = String(fd.get("slug") ?? "").trim().toLowerCase();
   const fixedSlug = /^[a-z0-9-]{4,40}$/.test(slugRaw) ? slugRaw : null;
 
-  // 0006 의 RPC 가 is_open = false 로 만들고, 만든 관리자를 트리 주인으로 둔다. 허락 받은 교수님만 만들기로 해서
-  // (spec.md 4.6, 2026-12-03) 만든 직후 admin_set_tree_open 으로 바로 연다 — DB 함수는 그대로 둔다.
+  // RPC(0012)가 열린 트리로 만들고, 만든 관리자를 트리 주인으로 둔다. 허락 받은 교수님만 만든다 (spec.md 4.6, D7).
   // 주소가 겹칠 때만(자동으로 만든 주소) 다른 주소로 다시 시도한다.
   for (let i = 0; i < 3; i++) {
     const { data, error } = await supabase.rpc("admin_create_special_tree", {
@@ -157,15 +169,13 @@ export async function adminCreateSpecialTree(_: FormState, fd: FormData): Promis
     }
     const r = (data ?? {}) as { ok?: boolean; error?: string; id?: string };
     if (r.ok) {
-      // 열기만 실패하면 트리는 닫힌 채 남는다 → 목록에서 "다시 열기"로 열도록 알린다 (spec.md 2.3)
-      const { error: openError } = r.id
-        ? await supabase.rpc("admin_set_tree_open", { p_tree_id: r.id, p_open: true })
-        : { error: new Error("no id") };
-      if (openError) console.error("[actions] admin_set_tree_open after create", errorInfo(openError));
+      // 0012 의 RPC 는 열린 트리로 만들지만, 0012 가 빠졌거나 예전 마이그레이션(0006·0009)을 다시 돌린 DB 에서는
+      // 닫힌 채 생긴다. 실제 상태를 읽어 닫혀 있으면 한 번 열고, 그래도 닫혀 있을 때만 "열지 못했어요"로 알린다 (spec.md 2.3, 4.6)
+      const opened = r.id ? await ensureTreeOpen(supabase, r.id) : false;
       revalidatePath("/admin");
       revalidatePath("/");
       revalidatePath("/professors");
-      redirect(`/admin?tab=list&toast=${openError ? "created_closed" : "created"}`);
+      redirect(`/admin?tab=list&toast=${opened ? "created" : "created_closed"}`); // 목록 탭 맨 위에 보인다
     }
     if (r.error !== "slug_taken" || fixedSlug) return { error: CREATE_ERRORS[r.error ?? ""] ?? CREATE_FAILED };
   }
@@ -186,37 +196,6 @@ export async function adminResolve(fd: FormData) {
   if (error) console.error("[actions] admin_resolve_report", errorInfo(error));
   revalidatePath("/admin");
   redirect(back(error ? "failed" : restore ? "restored" : "deleted"));
-}
-
-// ---------- 교수님 하트 (spec.md 4.6) ----------
-type LikeError = { error: string; code?: "login_required" };
-const LIKE_LOGIN_REQUIRED: LikeError = { error: "로그인하면 하트를 보낼 수 있어요.", code: "login_required" };
-
-export async function toggleProfessorLike(treeId: string): Promise<{ liked: boolean; count: number } | LikeError> {
-  if (demoMode) {
-    const s = await readDemoSession();
-    const base = demoProfessorBaseCount(treeId);
-    if (!s) return LIKE_LOGIN_REQUIRED;
-    if (base === null) return { error: "교수님을 찾을 수 없어요." };
-    const liked = !s.likes.includes(treeId);
-    await writeDemoSession({ ...s, likes: liked ? [...s.likes, treeId] : s.likes.filter((x) => x !== treeId) });
-    return { liked, count: base + (liked ? 1 : 0) };
-  }
-  const supabase = await createClient();
-  // 로그인 확인을 따로 하지 않고 RPC 한 번으로 끝낸다 (하트가 몰릴 때 Auth 왕복을 줄임).
-  // 세션이 없거나 끝난 요청은 anon으로 가서 실행 권한이 없으므로(0003: authenticated만) 42501,
-  // 만료된 토큰이 그대로 가면 PostgREST가 PGRST301/PGRST303 → 둘 다 로그인 필요
-  const { data, error } = await supabase.rpc("toggle_professor_like", { p_tree_id: treeId });
-  if (error && ["42501", "PGRST301", "PGRST303"].includes(error.code)) return LIKE_LOGIN_REQUIRED;
-  if (error) {
-    console.error("[actions] toggle_professor_like", errorInfo(error));
-    return { error: "잠시 후 다시 눌러 주세요." };
-  }
-  const r = (data ?? {}) as { error?: string; liked?: boolean; like_count?: number };
-  if (r.error === "login_required") return LIKE_LOGIN_REQUIRED;
-  if (r.error) return { error: "교수님을 찾을 수 없어요." };
-  revalidatePath("/professors");
-  return { liked: !!r.liked, count: Number(r.like_count ?? 0) };
 }
 
 // ---------- 내 트리 꾸미기 (spec.md 4.7) ----------
@@ -246,7 +225,7 @@ export async function saveTreeStyle(_: FormState, fd: FormData): Promise<FormSta
   redirect("/me?toast=styled");
 }
 
-// ---------- 관리자: 허락 받은 교수님 트리 열기·닫기 (spec.md 4.6) ----------
+// ---------- 관리자: 교수님 트리 닫기(허락 철회)·다시 열기 (spec.md 4.6) ----------
 export async function adminSetTreeOpen(fd: FormData) {
   const open = fd.get("open") === "1";
   const back = (toast: string) => `/admin?tab=list&toast=${toast}`;

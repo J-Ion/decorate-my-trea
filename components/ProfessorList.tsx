@@ -7,8 +7,8 @@ import type { ProfessorRow } from "@/lib/data";
 const deptName = (id: string | null) => DEPARTMENTS.find((d) => d.id === id)?.name ?? "";
 
 /**
- * /professors 목록 (spec.md 3장 "학생 → 교수님", 4.6, 2026-12-03 결정): 열린 트리만(페이지가 걸러 넘김), 교수님 이름순(같으면 학과순), 검색.
- * 하트(관심) 버튼은 두지 않는다 — DB 값·함수(toggleProfessorLike)는 남긴다. 검색은 받은 목록을 화면에서 거른다
+ * /professors 목록 (spec.md 3장 "학생 → 교수님", 4.6, 2026-12-03 결정): 열린 트리만(getProfessors()·list_professors 0012 가 걸러 넘김), 교수님 이름순(같으면 학과순), 검색.
+ * 하트(관심) 버튼은 두지 않는다 — DB 값과 toggle_professor_like 함수는 남기고 실행 권한만 거뒀다 (0012). 검색은 받은 목록을 화면에서 거른다
  */
 export default function ProfessorList({ professors }: { professors: ProfessorRow[] }) {
   const [query, setQuery] = useState("");

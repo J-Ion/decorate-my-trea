@@ -1,7 +1,7 @@
 import Link from "next/link";
 import SiteLogo from "@/components/SiteLogo";
 
-// /t/[slug]·/t/[slug]/write 에서 트리가 없을 때 (허락 대기 교수님 트리도 여기, spec.md 4.6)
+// /t/[slug]·/t/[slug]/write 에서 트리가 없을 때 (닫힌 교수님 트리도 여기, spec.md 4.6)
 export default function TreeNotFound() {
   return (
     <main className="relative grid min-h-dvh place-items-center p-6 text-center">

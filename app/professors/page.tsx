@@ -16,8 +16,8 @@ export const metadata = {
 
 // 교수님께 마음 전하기 (spec.md 3장 "학생 → 교수님", 4.6). 로그인 없이 쓰는 화면 — 하트는 2026-12-03에 뺐다
 export default async function ProfessorsPage() {
-  // 닫힌 트리(철회·허락 대기)는 이름도 브라우저로 보내지 않는다 (spec.md 4.6)
-  const professors = (await getProfessors()).filter((p) => p.is_open && p.slug);
+  // 닫힌 트리(철회·허락 대기)는 getProfessors 가 빼고 준다 — 이름도 브라우저로 보내지 않는다 (spec.md 4.6, 0012)
+  const professors = await getProfessors();
 
   return (
     <main className="min-h-dvh" style={{ background: "linear-gradient(#20372b, #2f4d3c)" }}>

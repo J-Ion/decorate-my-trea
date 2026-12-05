@@ -52,18 +52,27 @@ export const TREE_COLUMNS =
   "id, owner_id, slug, title, owner_name, theme, department, kind, description, is_open, tree_color, created_at";
 
 // ---------- 데모 모드 (Supabase 미설정 시 화면 미리보기용) ----------
+// 교수님 목록. 열린 교수님은 아래 DEMO_TREES 에 트리가 있고, 닫힌 교수님(관리자 목록의 "다시 열기" 확인용)은 "없는 트리"
+type DemoProfessor = { id: string; slug: string; owner_name: string; department: string; is_open: boolean; letter_count: number };
+const DEMO_PROFESSORS: DemoProfessor[] = [
+  { id: "demo-prof", slug: "prof-demo", owner_name: "OO 교수님", department: "cse", is_open: true, letter_count: 5 },
+  { id: "demo-prof-2", slug: "prof-demo-2", owner_name: "이OO 교수님", department: "phys", is_open: true, letter_count: 5 },
+  { id: "demo-prof-3", slug: "prof-demo-3", owner_name: "박OO 교수님", department: "chem", is_open: true, letter_count: 5 },
+  { id: "demo-prof-4", slug: "prof-demo-4", owner_name: "최OO 교수님", department: "math", is_open: true, letter_count: 5 },
+  { id: "demo-prof-5", slug: "prof-demo-5", owner_name: "정OO 교수님", department: "me", is_open: false, letter_count: 0 },
+];
 const DEMO_TREES: Tree[] = [
   {
     id: "demo", owner_id: null, slug: "demo", title: "포스테키안님의 트리", owner_name: "포스테키안",
     theme: "classic", department: "cse", kind: "user", description: null, is_open: true, tree_color: null,
     created_at: new Date().toISOString(),
   },
-  {
-    id: "demo-prof", owner_id: null, slug: "prof-demo", title: "OO 교수님께 드리는 트리", owner_name: "OO 교수님",
-    theme: "chalkboard", department: null, kind: "professor", is_open: true, tree_color: null,
+  ...DEMO_PROFESSORS.filter((p) => p.is_open).map((p): Tree => ({
+    id: p.id, owner_id: null, slug: p.slug, title: `${p.owner_name}께 드리는 트리`, owner_name: p.owner_name,
+    theme: "chalkboard", department: p.department, kind: "professor", is_open: true, tree_color: null,
     description: "한 학기 동안 감사했습니다! 교수님께 익명으로 마음을 전해요.",
     created_at: new Date().toISOString(),
-  },
+  })),
 ];
 const DEMO_TYPES = ["ball-red", "emblem", "sock", "cookie", "coffee", "aplus", "gift", "flask", "snowman", "grad", "bell", "dept-cse"];
 const DEMO_ORNAMENTS: OrnamentRow[] = DEMO_TYPES.map((t, i) => ({
@@ -88,9 +97,9 @@ export const demoMode = !isConfigured;
 // Supabase가 설정된 서버(isConfigured)에서는 읽지도 쓰지도 않는다.
 export const DEMO_SESSION_COOKIE = "demo_session";
 export const DEMO_USER_ID = "demo-user";
-export type DemoSession = { tree?: { name: string; color: string | null; theme: string }; likes: string[] };
+export type DemoSession = { tree?: { name: string; color: string | null; theme: string } };
 // 데모 로그인하면 와이어프레임 /me처럼 트리가 있는 상태로 시작한다 (트리 없음 화면은 로그아웃 후 /create 전에는 못 봄 — 4.2)
-export const DEFAULT_DEMO_SESSION: DemoSession = { tree: { name: "포닉스", color: null, theme: "classic" }, likes: [] };
+export const DEFAULT_DEMO_SESSION: DemoSession = { tree: { name: "포닉스", color: null, theme: "classic" } };
 /** 로그인이 필요한 화면에서 로그인 안 했을 때 갈 곳. 데모는 바로 데모 로그인 (spec.md 4.2) */
 export function loginPath(next: string) {
   return `${isConfigured ? "/login" : "/auth/demo"}?next=${encodeURIComponent(next)}`;
@@ -107,7 +116,6 @@ export async function readDemoSession(): Promise<DemoSession | null> {
       tree: t && typeof t.name === "string"
         ? { name: t.name.slice(0, 20), color: typeof t.color === "string" ? t.color : null, theme: typeof t.theme === "string" ? t.theme : "classic" }
         : undefined,
-      likes: Array.isArray(v?.likes) ? v.likes.filter((x: unknown): x is string => typeof x === "string").slice(0, 20) : [],
     };
   } catch {
     return null;
@@ -121,22 +129,6 @@ function demoMyTree(s: DemoSession): Tree | null {
     ...DEMO_TREES[0], owner_id: DEMO_USER_ID, owner_name: s.tree.name, title: `${s.tree.name}님의 트리`,
     theme: s.tree.theme, tree_color: s.tree.color,
   };
-}
-
-// 교수님 목록 (데모). prof-demo만 트리가 열려 있고 나머지는 허락 대기라 /t/<slug>는 "없는 트리"
-type DemoProfessor = {
-  id: string; slug: string; owner_name: string; department: string;
-  is_open: boolean; like_count: number; letter_count: number;
-};
-const DEMO_PROFESSORS: DemoProfessor[] = [
-  { id: "demo-prof", slug: "prof-demo", owner_name: "OO 교수님", department: "cse", is_open: true, like_count: 128, letter_count: 5 },
-  { id: "demo-prof-2", slug: "prof-demo-2", owner_name: "이OO 교수님", department: "phys", is_open: false, like_count: 97, letter_count: 0 },
-  { id: "demo-prof-3", slug: "prof-demo-3", owner_name: "박OO 교수님", department: "chem", is_open: false, like_count: 64, letter_count: 0 },
-  { id: "demo-prof-4", slug: "prof-demo-4", owner_name: "최OO 교수님", department: "math", is_open: false, like_count: 41, letter_count: 0 },
-  { id: "demo-prof-5", slug: "prof-demo-5", owner_name: "정OO 교수님", department: "me", is_open: false, like_count: 23, letter_count: 0 },
-];
-export function demoProfessorBaseCount(id: string): number | null {
-  return DEMO_PROFESSORS.find((p) => p.id === id)?.like_count ?? null;
 }
 
 // ---------- 조회 ----------
@@ -170,8 +162,8 @@ export const getTreeBySlug = cache(async (slug: string): Promise<Tree | null> =>
   if (error) throw error; // 조회 실패를 "없는 트리"(404)로 보이게 하지 않는다 (spec.md 2.3)
   const tree = data as Tree | null;
   if (!tree) return null;
-  // 허락 대기 트리(is_open = false)는 없는 트리로 처리한다 (spec.md 4.6): 링크로 들어와도 열리지 않고,
-  // 편지를 쓸 수도 없다. 예외는 관리자와 트리 주인 — 열기 전에 자기 트리를 확인할 수 있어야 한다.
+  // 닫힌 트리(is_open = false)는 없는 트리로 처리한다 (spec.md 4.6): 링크로 들어와도 열리지 않고,
+  // 편지를 쓸 수도 없다. 예외는 관리자와 트리 주인.
   if (!tree.is_open) {
     const user = await getUser();
     if (!user) return null;
@@ -334,33 +326,27 @@ export async function getLettersByReadKey(slug: string, key: string): Promise<Le
 
 // ---------- 교수님 목록·관리자 (spec.md 2.3, 4.6) ----------
 // 오류 계약(spec.md 2.3): 없으면 빈 배열, 조회 실패는 throw → app/error.tsx
-export type ProfessorRow = {
-  // slug 는 트리가 열렸을 때만 있다 — 허락 대기 트리는 주소를 알려 주지 않는다 (spec.md 4.6, 0006)
-  id: string; slug: string | null; owner_name: string; department: string | null;
-  is_open: boolean; like_count: number; liked_by_me: boolean;
-};
+export type ProfessorRow = { id: string; slug: string; owner_name: string; department: string | null };
 
-/** 관심순 교수님 목록. liked_by_me는 로그인했을 때만 의미가 있다 (누가 눌렀는지는 돌려주지 않음) */
+/** 열린 교수님 트리 목록, 이름 가나다순 (spec.md 4.6) */
 export async function getProfessors(): Promise<ProfessorRow[]> {
-  if (!isConfigured) {
-    const likes = (await readDemoSession())?.likes ?? [];
-    return DEMO_PROFESSORS
-      .map((p) => ({
-        // 실서버(list_professors)와 같게: 허락 대기면 slug 없음
-        id: p.id, slug: p.is_open ? p.slug : null, owner_name: p.owner_name, department: p.department, is_open: p.is_open,
-        like_count: p.like_count + (likes.includes(p.id) ? 1 : 0), liked_by_me: likes.includes(p.id),
-      }))
-      .sort((a, b) => b.like_count - a.like_count || a.owner_name.localeCompare(b.owner_name, "ko"));
+  let rows: (ProfessorRow & { is_open: boolean })[] = DEMO_PROFESSORS;
+  if (isConfigured) {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("list_professors");
+    if (error) throw error;
+    rows = data ?? [];
   }
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("list_professors");
-  if (error) throw error;
-  return ((data ?? []) as ProfessorRow[]).map((p) => ({ ...p, like_count: Number(p.like_count), liked_by_me: !!p.liked_by_me }));
+  // 0012 전의 DB 는 닫힌 트리도 돌려주므로 여기서도 거른다
+  return rows
+    .filter((p) => p.is_open)
+    .map(({ id, slug, owner_name, department }) => ({ id, slug, owner_name, department }))
+    .sort((a, b) => a.owner_name.localeCompare(b.owner_name, "ko"));
 }
 
 export type AdminTreeRow = {
   id: string; slug: string; title: string; owner_name: string; kind: string;
-  letter_count: number; department: string | null; is_open: boolean; like_count: number;
+  letter_count: number; department: string | null; is_open: boolean;
   /** 교수님 열람 키 (없으면 null). 관리자 화면에서 링크를 만들 때만 쓴다 (spec.md 4.6) */
   read_key: string | null;
   /** 정보 수정 폼이 미리 채우는 값 (0007 의 admin_list_special_trees 가 돌려준다) */
@@ -371,9 +357,8 @@ export type AdminTreeRow = {
 /** /admin 교수님 목록 탭 (관리자만, DB admin_list_special_trees가 is_admin() 확인) */
 export async function getAdminSpecialTrees(): Promise<AdminTreeRow[]> {
   if (!isConfigured) {
-    const likes = (await readDemoSession())?.likes ?? [];
     return DEMO_PROFESSORS.map((p) => ({
-      ...p, title: `${p.owner_name}께 드리는 트리`, kind: "professor", like_count: p.like_count + (likes.includes(p.id) ? 1 : 0),
+      ...p, title: `${p.owner_name}께 드리는 트리`, kind: "professor",
       read_key: p.slug === "prof-demo" ? DEMO_READ_KEY : null,
       theme: "chalkboard", description: null,
     }));
@@ -381,7 +366,7 @@ export async function getAdminSpecialTrees(): Promise<AdminTreeRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_list_special_trees");
   if (error) throw error;
-  return ((data ?? []) as AdminTreeRow[]).map((t) => ({ ...t, letter_count: Number(t.letter_count), like_count: Number(t.like_count ?? 0), read_key: t.read_key ?? null }));
+  return ((data ?? []) as AdminTreeRow[]).map((t) => ({ ...t, letter_count: Number(t.letter_count), read_key: t.read_key ?? null }));
 }
 
 export type ReportedLetter = { id: string; content: string; created_at: string; tree_title: string | null };

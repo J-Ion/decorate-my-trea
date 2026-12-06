@@ -12,6 +12,7 @@ import Countdown from "@/components/Countdown";
 import Snow from "@/components/Snow";
 import { TOTAL_BULBS } from "@/lib/season";
 import { useRevealRefresh } from "@/components/useRevealRefresh";
+import { withNim } from "@/lib/names";
 
 type Props = {
   tree: { id: string; slug: string; title: string; owner_name: string; theme: string; tree_color?: string | null; kind: string; description: string | null; is_open?: boolean };
@@ -94,7 +95,7 @@ export default function TreeView(p: Props) {
   const openIdRef = useRef<string | null>(null);
   useEffect(() => { openIdRef.current = openId; }, [openId]);
   const isSpecial = p.tree.kind !== "user";
-  // 허락 대기 트리(is_open = false)에는 편지를 쓸 수 없다 (spec.md 4.6). 주인·관리자가 미리 보는 화면에서도
+  // 닫힌 트리(is_open = false — 철회, 또는 결정 전 허락 대기)에는 편지를 쓸 수 없다 (spec.md 4.6). 주인·관리자가 미리 보는 화면에서도
   // "편지 쓰기" 버튼을 숨긴다 — 버튼이 보여 쓴 편지는 submit_letter 가 거부해 사라진다.
   const canWrite = p.tree.is_open !== false;
   const revealed = p.season.revealed;
@@ -340,10 +341,10 @@ export default function TreeView(p: Props) {
             <>
               {canWrite ? (
                 <Link href={`/t/${p.tree.slug}/write`} className="btn btn-primary w-full text-lg">
-                  🎁 {p.tree.owner_name}님 트리 꾸며주기
+                  🎁 {withNim(p.tree.owner_name, p.tree.kind)} 트리 꾸며주기
                 </Link>
               ) : (
-                <p className="text-center text-sm opacity-90">🕰 아직 허락을 기다리는 트리예요. 트리가 열리면 편지를 남길 수 있어요.</p>
+                <p className="text-center text-sm opacity-90">🔒 닫힌 트리예요. 관리자 화면에서 다시 열면 학생들이 편지를 남길 수 있어요.</p>
               )}
               {!isSpecial && (
                 <Link href={p.isLoggedIn ? "/me" : "/login"} className="btn btn-light w-full">

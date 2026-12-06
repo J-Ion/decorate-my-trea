@@ -2,12 +2,11 @@ import Link from "next/link";
 import SiteLogo from "@/components/SiteLogo";
 import { redirect } from "next/navigation";
 import AdminCreateForm from "@/components/AdminCreateForm";
-import AdminEditForm from "@/components/AdminEditForm";
+import AdminProfessorList from "@/components/AdminProfessorList";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
-import ReadLinkBox from "@/components/ReadLinkBox";
 import Toast from "@/components/Toast";
-import { adminIssueReadLink, adminResolve, adminSetTreeOpen } from "@/app/actions";
-import { DEPARTMENTS, SITE_URL } from "@/lib/constants";
+import { adminResolve } from "@/app/actions";
+import { SITE_URL } from "@/lib/constants";
 import { getAdminSpecialTrees, getProfile, getReportedLetters, getUser, loginPath } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
@@ -60,7 +59,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   ]);
   // 최근 만든 순 (D7, spec.md 4.6): admin_list_special_trees 는 만든 순서대로 주므로 뒤집는다.
   // 허락 대기 흐름이 없어져 관심 수·상태 거르기는 보이지 않는다
-  const professors = trees.filter((t) => t.kind === "professor").reverse();
+  const professors = trees.filter((t) => t.kind === "professor").reverse()
+    // 열람 링크 주소는 서버에서 만든다 (SITE_URL 이 서버 전용 환경변수 VERCEL_URL 을 쓸 수 있음)
+    .map((t) => ({ ...t, readUrl: t.read_key ? `${SITE_URL}/t/${t.slug}?key=${t.read_key}` : null }));
 
   return (
     <main className="mx-auto min-h-dvh max-w-md">
@@ -98,82 +99,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <span className="text-xs opacity-75">최근 만든 순</span>
             </div>
             <p className="text-sm leading-6 opacity-85">허락을 받은 교수님만 트리를 만들어요. 만든 트리는 바로 열려 학생들이 편지를 쓸 수 있어요.</p>
-            {professors.length === 0 && (
-              <p className="rounded-xl border border-dashed border-white/40 p-4 text-center text-sm opacity-80">아직 교수님 트리가 없어요</p>
-            )}
-            {professors.map((t) => (
-              <div key={t.id} className="card flex flex-col gap-3 px-4 py-3.5">
-                <div className="flex items-center gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold">{t.owner_name}</p>
-                    <p className="truncate text-xs text-ink-muted">
-                      {[DEPARTMENTS.find((d) => d.id === t.department)?.name, `편지 ${t.letter_count}통`].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  {/* 닫힌 트리(철회, 또는 결정 전 허락 대기)만 표시한다 (spec.md 4.6) */}
-                  {!t.is_open && <span className="shrink-0 rounded-full bg-slate-200 px-2.5 py-1 text-xs text-ink">닫힘</span>}
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {/* 닫힌 트리는 주인(만든 관리자)·관리자만 주소로 볼 수 있다 (spec.md 4.6) */}
-                  <Link href={`/t/${t.slug}`} className="flex min-h-11 items-center justify-center rounded-xl border border-slate-300 text-sm font-bold">트리 보기</Link>
-                  {/* 허락 철회 = 트리 닫기, 실수로 닫았으면 다시 열기 (spec.md 4.6, admin_set_tree_open) */}
-                  <form action={adminSetTreeOpen}>
-                    <input type="hidden" name="tree_id" value={t.id} />
-                    <input type="hidden" name="open" value={t.is_open ? "0" : "1"} />
-                    <ConfirmSubmitButton
-                      confirm={t.is_open
-                        ? `${t.owner_name} 트리를 닫을까요? 학생에게는 없는 트리가 되고 편지도 쓸 수 없어요. 달린 편지는 남고, 다시 열 수 있어요.`
-                        : `${t.owner_name} 트리를 다시 열까요? 학생들이 다시 편지를 쓸 수 있어요.`}
-                      pendingLabel={t.is_open ? "닫는 중…" : "여는 중…"}
-                      className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
-                    >
-                      {t.is_open ? "트리 닫기" : "다시 열기"}
-                    </ConfirmSubmitButton>
-                  </form>
-                  {/* 정보 수정: 0007 admin_update_special_tree (spec.md 3장) — 주소는 바꿀 수 없다 */}
-                  <details className="col-span-2">
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center rounded-xl border border-slate-300 text-sm font-bold [&::-webkit-details-marker]:hidden">
-                      정보 수정
-                    </summary>
-                    <div className="mt-2 rounded-xl border border-slate-200 bg-white p-3">
-                      <AdminEditForm tree={t} />
-                    </div>
-                  </details>
-                </div>
-                {/* 교수님 비밀 열람 링크 (spec.md 4.6, T9): 로그인 없이 12/25 0시부터 편지를 읽는 링크 */}
-                <div className="flex flex-col gap-2 border-t border-slate-200 pt-3">
-                  <p className="text-xs font-bold text-slate-600">교수님 열람 링크</p>
-                  {t.read_key ? (
-                    <>
-                      <ReadLinkBox url={`${SITE_URL}/t/${t.slug}?key=${t.read_key}`} name={t.owner_name} />
-                      <form action={adminIssueReadLink}>
-                        <input type="hidden" name="tree_id" value={t.id} />
-                        <ConfirmSubmitButton
-                          confirm={`${t.owner_name} 열람 링크를 다시 만들까요? 이전 링크는 더 이상 쓸 수 없어요.`}
-                          pendingLabel="만드는 중…" className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
-                        >
-                          링크 다시 만들기
-                        </ConfirmSubmitButton>
-                      </form>
-                      <p className="text-xs leading-5 text-slate-500">링크를 가진 사람은 로그인 없이 12월 25일 0시부터 편지를 읽을 수 있어요. 교수님께만 보내 주세요. 다시 만들면 이전 링크는 못 써요.</p>
-                    </>
-                  ) : (
-                    <>
-                      <form action={adminIssueReadLink}>
-                        <input type="hidden" name="tree_id" value={t.id} />
-                        <ConfirmSubmitButton
-                          confirm={`${t.owner_name} 열람 링크를 만들까요? 링크를 가진 사람은 크리스마스에 편지를 읽을 수 있어요.`}
-                          pendingLabel="만드는 중…" className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
-                        >
-                          열람 링크 만들기
-                        </ConfirmSubmitButton>
-                      </form>
-                      <p className="text-xs leading-5 text-slate-500">교수님은 이 링크로 로그인 없이 12월 25일 0시부터 편지를 읽어요.</p>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
+            <AdminProfessorList professors={professors} />
           </section>
         )}
 

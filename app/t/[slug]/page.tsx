@@ -5,6 +5,7 @@ import TreeView from "@/components/TreeView";
 import { demoMode, getIsRevealed, getLetters, getLettersByReadKey, getOrnaments, getProfile, getRevealAt, getTreeBySlug, getUser } from "@/lib/data";
 import { getSeason, parseForcedDday, TOTAL_BULBS } from "@/lib/season";
 import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/constants";
+import { withNim } from "@/lib/names";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
   const { key } = await searchParams;
   const tree = await getTreeBySlug(slug);
   if (!tree) return { title: "트리를 찾을 수 없어요" };
-  const title = `${tree.owner_name}님의 크리스마스 트리 🎄`;
+  const title = `${withNim(tree.owner_name, tree.kind)}의 크리스마스 트리 🎄`;
   const description = `${tree.title}에 익명 편지를 달아 주세요. 편지는 12월 25일 0시에 열려요.`;
   // OG 주소에는 키를 넣지 않는다. 키가 붙은 주소는 검색에 잡히지 않게 (spec.md 4.6)
   // 여기서 openGraph·twitter 를 정하면 루트의 것(app/opengraph-image.jpg 포함)이 통째로 바뀐다.

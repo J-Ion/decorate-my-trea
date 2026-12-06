@@ -160,7 +160,8 @@ export const getTreeBySlug = cache(async (slug: string): Promise<Tree | null> =>
     return (s && demoMyTree(s)) || (DEMO_TREES.find((t) => t.slug === slug) ?? null);
   }
   const supabase = await createClient();
-  const { data, error } = await supabase.from("trees").select(TREE_COLUMNS).eq("slug", slug).maybeSingle();
+  // 학생 트리는 테이블로 직접 못 읽는다(0015: 목록 긁기 방지). 주소 하나로만 연다
+  const { data, error } = await supabase.rpc("get_tree_by_slug", { p_slug: slug }).maybeSingle();
   if (error) throw error; // 조회 실패를 "없는 트리"(404)로 보이게 하지 않는다 (spec.md 2.3)
   const tree = data as Tree | null;
   if (!tree) return null;

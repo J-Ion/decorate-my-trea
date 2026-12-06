@@ -7,3 +7,8 @@ export function withNim(name: string, kind: string): string {
   if (kind !== "user" && name.trim().endsWith("님")) return name.trim();
   return `${name}님`;
 }
+
+/** 글자(코드 포인트) 단위로 자른다. `slice`는 이모지를 반으로 쪼개 DB 저장이 실패한다 (DB 는 char_length 로 센다) */
+export function clip(s: string, n: number): string {
+  return Array.from(s).slice(0, n).join("");
+}

@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "crypto";
 import { createAdminClient, isConfigured } from "@/lib/supabase/server";
 import { isValidOrnament } from "@/lib/constants";
 import { hasBannedWord } from "@/lib/moderation";
+import { clip } from "@/lib/names";
 
 // 작성 제한은 submit_letter() 안에서 센다 (spec.md 4.4). 여기 숫자는 안내 문구용이 아니라
 // 함수가 돌려준 오류 코드를 응답으로 바꾸는 데만 쓴다.
@@ -41,6 +42,14 @@ function reply(body: Record<string, unknown>, status: number, anonId?: string) {
 }
 
 export async function POST(req: NextRequest) {
+  // 다른 사이트가 방문자 브라우저로 편지를 보내게(text/plain 단순 요청) 하면 IP 제한을 여러 IP 로 나눠 피한다.
+  // JSON 이 아니거나 다른 출처면 거절한다 — application/json 은 사전 요청이 필요해 다른 사이트에서 보낼 수 없다
+  const origin = req.headers.get("origin");
+  let foreign = false;
+  try { foreign = !!origin && new URL(origin).host !== req.headers.get("host"); } catch { foreign = true; }
+  if (foreign || !req.headers.get("content-type")?.startsWith("application/json"))
+    return reply({ error: "잘못된 요청이에요." }, 403);
+
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = await req.json();
@@ -53,7 +62,7 @@ export async function POST(req: NextRequest) {
 
   const treeId = String(body.treeId ?? "");
   const content = String(body.content ?? "").trim();
-  const nickname = String(body.nickname ?? "").trim().slice(0, 20) || "익명의 산타";
+  const nickname = clip(String(body.nickname ?? "").trim(), 20) || "익명의 산타";
   const isConfession = body.isConfession === true;
   const ornamentType = String(body.ornamentType ?? "");
   // 편지 한 장마다 화면이 만드는 id — 응답을 못 받고 다시 보내도 한 번만 저장된다 (spec.md 5.2)

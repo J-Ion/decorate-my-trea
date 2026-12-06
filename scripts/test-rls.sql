@@ -1216,3 +1216,52 @@ do $$ declare r record; begin
 end $$;
 reset role;
 \echo '=== 0014 테스트 통과'
+
+-- =========================================================
+\echo '--- 0015: 주소로 트리 열기 RPC — 정책을 바꾸기 전에도 예전 앱(테이블 직접 조회)과 함께 동작'
+\i supabase/migrations/0015_tree_by_slug_rpc.sql
+\i supabase/migrations/0015_tree_by_slug_rpc.sql
+reset role; set request.jwt.sub = ''; set role anon;
+do $$ begin
+  if not exists (select 1 from public.trees where slug = 'user-old') then raise exception 'old app: anon SHOULD still read user tree before 0016'; end if;
+  if not exists (select 1 from public.get_tree_by_slug('user-old')) then raise exception 'anon SHOULD open a user tree by slug'; end if;
+  raise notice 'ok: 0015 만 적용 — 예전 앱·새 앱 둘 다 학생 트리를 연다';
+end $$;
+reset role;
+\echo '--- 0016: 학생 트리 목록은 긁을 수 없고, 주소 하나로만 연다'
+\i supabase/migrations/0016_private_tree_list.sql
+\i supabase/migrations/0016_private_tree_list.sql
+reset role; set request.jwt.sub = ''; set role anon;
+do $$ begin
+  if exists (select 1 from public.trees where kind = 'user') then raise exception 'LEAK: anon lists user trees'; end if;
+  if not exists (select 1 from public.trees where slug = 'prof-lee' and is_open) then
+    raise exception 'open professor tree must stay readable for anon';
+  end if;
+  if not exists (select 1 from public.get_tree_by_slug('user-old')) then raise exception 'anon SHOULD open a user tree by slug'; end if;
+  if exists (select 1 from public.get_tree_by_slug('prof-new')) then raise exception 'LEAK: anon opened a closed tree by slug'; end if;
+  raise notice 'ok: anon 은 학생 트리 목록 못 봄 · 주소로는 열림 · 닫힌 트리는 안 열림';
+end $$;
+do $$ begin
+  if not exists (select 1 from public.get_ornaments('10000000-0000-0000-0000-000000000001')) then raise exception 'ornaments SHOULD still list'; end if;
+  if exists (select 1 from public.get_ornaments('10000000-0000-0000-0000-000000000001') where nickname <> '') then
+    raise exception 'LEAK: get_ornaments returns nicknames';
+  end if;
+  raise notice 'ok: 장식 목록에 닉네임 없음';
+end $$;
+do $$ begin perform read_key from public.get_tree_by_slug('prof-lee'); raise exception 'LEAK: read_key';
+exception when undefined_column then raise notice 'ok: get_tree_by_slug 에 read_key 없음'; end $$;
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin
+  if not exists (select 1 from public.trees where slug = 'b-tree') then raise exception 'own tree must stay readable'; end if;
+  if exists (select 1 from public.trees where kind = 'user' and owner_id is distinct from '00000000-0000-0000-0000-00000000000b') then
+    raise exception 'LEAK: user lists other user trees';
+  end if;
+  raise notice 'ok: 로그인 사용자는 내 학생 트리만 목록으로 봄';
+end $$;
+set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if not exists (select 1 from public.trees where kind = 'user' and slug = 'b-tree') then raise exception 'admin SHOULD list all trees'; end if;
+  raise notice 'ok: 관리자는 모든 트리를 봄';
+end $$;
+reset role;
+\echo '=== 0015 · 0016 테스트 통과'

@@ -9,6 +9,7 @@ import {
   DEFAULT_DEMO_SESSION, DEMO_SESSION_COOKIE, demoMode, errorInfo, loginPath, readDemoSession, type DemoSession,
 } from "@/lib/data";
 import { safeNext } from "@/lib/safe-next";
+import { clip } from "@/lib/names";
 
 function randomSlug(len = 8) {
   const abc = "abcdefghijkmnpqrstuvwxyz23456789";
@@ -17,11 +18,11 @@ function randomSlug(len = 8) {
 
 // 관리자 특별 트리용
 function readSpecialTreeForm(fd: FormData) {
-  const title = String(fd.get("title") ?? "").trim().slice(0, 30);
-  const owner_name = String(fd.get("owner_name") ?? "").trim().slice(0, 20);
+  const title = clip(String(fd.get("title") ?? "").trim(), 30);
+  const owner_name = clip(String(fd.get("owner_name") ?? "").trim(), 20);
   const themeRaw = String(fd.get("theme") ?? "chalkboard");
   const theme: ThemeId = isThemeId(themeRaw) ? themeRaw : "chalkboard";
-  const description = String(fd.get("description") ?? "").trim().slice(0, 200) || null;
+  const description = clip(String(fd.get("description") ?? "").trim(), 200) || null;
   const deptRaw = String(fd.get("department") ?? "");
   const department = DEPARTMENTS.some((d) => d.id === deptRaw) ? deptRaw : null;
   return { title, owner_name, theme, description, department };
@@ -60,7 +61,7 @@ export async function saveMyTree(_: FormState, fd: FormData): Promise<FormState>
   if (demoMode) {
     const s = await readDemoSession();
     if (!s) redirect("/login?next=/create");
-    const name = String(fd.get("owner_name") ?? "").trim().slice(0, 20);
+    const name = clip(String(fd.get("owner_name") ?? "").trim(), 20);
     if (!name) return { error: "이름을 입력해주세요." };
     if (keepStyle && !s.tree) return { error: "트리 색과 배경을 골라 주세요." };
     await writeDemoSession({ ...s, tree: keepStyle && s.tree ? { ...s.tree, name } : { name, color, theme } });
@@ -70,9 +71,9 @@ export async function saveMyTree(_: FormState, fd: FormData): Promise<FormState>
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/create");
 
-  const owner_name = String(fd.get("owner_name") ?? "").trim().slice(0, 20);
+  const owner_name = clip(String(fd.get("owner_name") ?? "").trim(), 20);
   if (!owner_name) return { error: "이름을 입력해주세요." };
-  const title = `${owner_name}님의 트리`.slice(0, 30);
+  const title = clip(`${owner_name}님의 트리`, 30);
 
   const findMine = () =>
     supabase.from("trees").select("id, slug").eq("owner_id", user.id).eq("kind", "user").maybeSingle();

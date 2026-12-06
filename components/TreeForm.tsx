@@ -94,7 +94,7 @@ export default function TreeForm({ mode, initialName, initialColor, initialTheme
               <span className="flex h-13 items-center justify-center rounded-lg" style={{ background: THEMES[id].bg }}>
                 <span className="size-8 rounded-full border border-white/40" style={{ background: TREE_COLORS[pairedTreeColor(id)].tree[1] }} />
               </span>
-              <span className="text-[13px] font-bold text-slate-900">{THEMES[id].name} 배경 · {TREE_COLORS[pairedTreeColor(id)].name} 트리</span>
+              <span className="text-[14px] font-bold text-slate-900">{THEMES[id].name} 배경 · {TREE_COLORS[pairedTreeColor(id)].name} 트리</span>
             </button>
           ))}
         </div>

@@ -20,6 +20,8 @@
   --color-berry: #ac145a;
 }
 
+/* 기본 글자 18px (spec.md 6장 글꼴 "가독성 보강"): Tailwind 글자 크기는 rem이라 함께 커진다 */
+html { font-size: 112.5%; }
 html, body { height: 100%; }
 body {
   background: #0d1831;
@@ -27,10 +29,14 @@ body {
   font-family: var(--font-sans);
   /* Grandiflora One·별빛하늘은 굵기 하나뿐 — 브라우저가 굵게 흉내 내면 글자가 번진다 (spec.md 6장 글꼴) */
   font-synthesis-weight: none;
+  /* 대신 같은 색 얇은 외곽선으로 획을 두껍게 한다 (가독성 보강). 색은 기본값 currentColor라 글자색을 따른다 */
+  -webkit-text-stroke-width: .03em;
   -webkit-tap-highlight-color: transparent;
 }
 
 .font-display { font-family: var(--font-display); }
+/* 제목 글꼴(별빛하늘 Bold)은 이미 굵어 외곽선을 두르지 않는다 */
+.font-display, .btn { -webkit-text-stroke-width: 0; }
 
 /* 키보드 포커스 링 (C9): 안쪽 남색 + 바깥 노랑 두 겹이라 남색 배경·흰 카드 모두에서 보인다.
    @layer base 안에 둬야 Tailwind 유틸리티(ring-*, shadow-*)가 이긴다 — 레이어 밖에 두면 선택 표시 ring 을 덮어쓴다.
@@ -201,7 +207,7 @@ body {
 .letter-confession .letter-from { max-width: calc(var(--u) * 210); }
 .letter-pill {
   display: inline-flex; flex: none; align-items: center; gap: 5px; align-self: flex-start; margin-bottom: 4px;
-  border-radius: 999px; padding: 2px 10px; background: #f8dce7; color: #8a0f4a; font-size: 13px; line-height: 1.4;
+  border-radius: 999px; padding: 2px 10px; background: #f8dce7; color: #8a0f4a; font-size: 14px; line-height: 1.4;
 }
 /* 본문만 스크롤한다: 7줄(고백 6줄), 자리가 모자라면 줄어든다 */
 .letter-body {
@@ -212,10 +218,10 @@ body {
 /* 아래에 본문이 더 있으면 끝을 흐리게 해서 알린다 (휴대폰은 스크롤바가 안 보인다) */
 .letter-body-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }
 .letter-body p {
-  min-height: 100%; font-size: 15px; line-height: var(--line); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere;
+  min-height: 100%; font-size: 17px; line-height: var(--line); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere;
   background-image: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px) var(--line));
 }
-.letter-date { display: flex; flex: none; align-items: center; justify-content: space-between; margin-top: calc(var(--u) * 10); font-size: 12px; line-height: 1.4; color: #6b6661; }
+.letter-date { display: flex; flex: none; align-items: center; justify-content: space-between; margin-top: calc(var(--u) * 10); font-size: 13px; line-height: 1.4; color: #6b6661; }
 /* 버튼 줄은 종이 밖(어두운 배경 위)이라 종이가 줄거나 잘려도 항상 보인다 */
 .letter-actions { display: flex; align-items: center; justify-content: space-between; gap: 2px; width: min(360px, 100vw - 16px); margin: 8px auto 0; }
 .letter-action { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 999px; background: #0c1424; color: #fff; }
@@ -233,7 +239,7 @@ body {
 .letter-envelope-open .letter-envelope-name { left: calc(var(--e) * 76); width: calc(var(--e) * 208); top: calc(var(--e) * 204); font-size: calc(var(--e) * 17); }
 
 .letter-action:disabled { color: rgba(255, 255, 255, .4); }
-.letter-count { min-width: 54px; border-radius: 999px; background: #0c1424; color: #fff; padding: 4px 2px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.letter-count { min-width: 54px; border-radius: 999px; background: #0c1424; color: #fff; padding: 4px 2px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* 신고 버튼이 없을 때(데모·교수님 열람) 넘기기 버튼이 가운데 오게 닫기 버튼만큼 비운다 */
 .letter-action-space { width: 62px; }
 

@@ -238,7 +238,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
             <button type="button" onClick={goPick} className="-mr-2 flex min-h-11 items-center px-2 text-sm">← 장식 다시 고르기</button>
           )}
         </header>
-        <p className="mt-2 text-[13px] opacity-80">{step === 1 ? "1 / 2 장식 고르기" : "2 / 2 편지 쓰기"}</p>
+        <p className="mt-2 text-[14px] opacity-80">{step === 1 ? "1 / 2 장식 고르기" : "2 / 2 편지 쓰기"}</p>
 
         {step === 1 && (
           <>
@@ -278,7 +278,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
                   <button key={o.id} type="button" aria-pressed={ornament === o.id} onClick={() => setOrnament(o.id)}
                     className={`flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-2xl p-2 ${ornament === o.id ? "ring-3 ring-[#c8102e]" : ""}`}>
                     <OrnamentIcon orn={o} className="h-12 w-12" emojiClassName="text-2xl" />
-                    <span className="text-center text-[11px] leading-tight">{o.label}</span>
+                    <span className="text-center text-[12px] leading-tight">{o.label}</span>
                   </button>
                 ))}
               </div>
@@ -296,7 +296,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
             {error && (
               <div ref={errorRef} role="alert" className="mt-4 flex flex-col gap-0.5 rounded-xl border-[1.5px] border-[#b42318] bg-[#fff5f4] px-3.5 py-3">
                 <span className="text-sm font-bold text-[#b42318]">{error.title}</span>
-                <span className="text-[13px] leading-normal text-slate-700">{error.body}</span>
+                <span className="text-[14px] leading-normal text-slate-700">{error.body}</span>
               </div>
             )}
 

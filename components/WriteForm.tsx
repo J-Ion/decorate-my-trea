@@ -186,7 +186,9 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
     // 숨은 키워드 이스터에그
     const e = findKeywordEgg(content);
     const still = reducedMotion();
-    let delay = 600;
+    // 안내 문구가 없으면 바로 트리로 간다: 폭죽은 body 위 캔버스라 이동 중·이동 뒤에도 이어진다.
+    // 예전에는 0.6초를 기다린 뒤에야 트리 화면을 요청해 그만큼 늦게 넘어갔다 (spec.md 4.2 "누름 반응")
+    let delay = 0;
     if (e) {
       setEgg(e.message);
       delay = 2200;
@@ -200,7 +202,9 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
       confetti({ particleCount: 60, spread: 60, origin: { y: 0.8 }, colors: ["#c8102e", "#1f7a45", "#ffd36b"] });
     }
     const q = e && (e.effect === "aplus" || e.effect === "cry") ? `&egg=${e.effect}` : "";
-    setTimeout(() => router.push(`/t/${tree.slug}?added=1${q}`), delay);
+    const next = `/t/${tree.slug}?added=1${q}`;
+    if (delay) setTimeout(() => router.push(next), delay);
+    else router.push(next);
   }
 
   // 장식 종류 탭: ←/→/Home/End 로 옮기고 Tab 순서에는 고른 탭 하나만 (spec.md 4.2 접근성)

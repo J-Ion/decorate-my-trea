@@ -67,6 +67,25 @@ body {
 }
 .btn-lg { min-height: 56px; }
 .btn:active { transform: scale(.97); }
+
+/* 누름 반응 (spec.md 4.2): 링크·버튼은 두 번 탭 확대를 기다리지 않게 (핀치 확대는 그대로).
+   예전 인앱 WebView 에서 탭이 최대 300ms 늦게 눌리는 것을 막는다 */
+a, button, label, summary, [role="button"], [role="tab"] { touch-action: manipulation; }
+/* 다른 화면으로 가는 링크를 누른 뒤 다음 화면이 올 때까지 (NavProgress): 눌린 채 은은하게 깜빡임.
+   transform·opacity 만 (4.2 성능 규칙), 동작 줄이기에서는 깜빡이지 않는다 */
+a[data-pending] { transform: scale(.97); opacity: .75; animation: nav-pending .8s ease-in-out .15s infinite alternate; }
+@keyframes nav-pending { to { opacity: .5; } }
+/* 맨 위 진행 막대: 0.12초 안에 끝나는 이동(미리 받은 화면)에는 보이지 않고, 그 뒤 천천히 90%까지 찬다 */
+.nav-progress {
+  position: fixed; inset: 0 0 auto; z-index: 100; height: 3px; pointer-events: none;
+  background: #ffd36b; transform-origin: 0 50%; transform: scaleX(0); opacity: 0;
+}
+:root[data-nav="pending"] .nav-progress { animation: nav-bar 10s cubic-bezier(.1,.7,.2,1) .12s forwards; }
+@keyframes nav-bar { from { opacity: 1; transform: scaleX(.08); } to { opacity: 1; transform: scaleX(.9); } }
+@media (prefers-reduced-motion: reduce) {
+  a[data-pending] { animation: none; }
+  :root[data-nav="pending"] .nav-progress { animation: none; opacity: 1; transform: scaleX(.6); transition: opacity 0s .12s; }
+}
 .btn:disabled { opacity: .5; }
 .btn-primary {
   background-color: #ac145a; background-image: url(/ui/button-grain.png); background-size: 60px 60px;

@@ -4,6 +4,8 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { WebAnalytics } from "@/components/WebAnalytics";
+import NavProgress from "@/components/NavProgress";
+import { Suspense } from "react";
 
 // 방문 수집은 환경변수가 있는 배포에서만 붙인다. 환경변수 없이 도는 QA 데모
 // (spec.md 1.1 데모 배포)에서는 스크립트를 부르지 않는다. Preview 배포도 같이
@@ -61,6 +63,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko" className={`${grandiflora.variable} ${byeolbit.variable}`}>
       <body className="min-h-dvh antialiased">
+        {/* 링크를 누르면 바로 진행 막대 (spec.md 4.2 "누름 반응"). useSearchParams 를 쓰므로 Suspense 로 감싼다 */}
+        <Suspense fallback={null}><NavProgress /></Suspense>
         {children}
         {analyticsOn && <WebAnalytics />}
       </body>

@@ -53,6 +53,19 @@ export default function ShareButtons({ url, title, story, paused }: {
     alive.current = true;
     return () => { alive.current = false; };
   }, []);
+  // 스토리 이미지 라이브러리는 누른 뒤가 아니라 화면이 한가할 때 미리 받아 둔다 (spec.md 4.2 "누름 반응").
+  // 이 컴포넌트는 주인 화면에만 있어 방문자는 받지 않는다
+  const hasStory = !!story;
+  useEffect(() => {
+    if (!hasStory) return;
+    const load = () => { void import("html-to-image").catch(() => {}); };
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(load, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(load, 2000);
+    return () => clearTimeout(t);
+  }, [hasStory]);
   const say = (m: string) => {
     clearTimeout(timer.current);
     setMsg(m);

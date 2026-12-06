@@ -73,6 +73,8 @@ export default function TreeView(p: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [crying, setCrying] = useState(p.egg === "cry");
+  // 포닉스 이스터에그의 빨간 배경 (spec.md 4.3). null 이면 한 번도 안 눌러서 층을 만들지 않는다
+  const [ponixRed, setPonixRed] = useState<boolean | null>(null);
   useEffect(() => {
     if (!crying) return;
     const t = setTimeout(() => setCrying(false), 2600);
@@ -189,6 +191,8 @@ export default function TreeView(p: Props) {
 
   return (
     <main className="relative min-h-dvh overflow-x-hidden" style={themeBackground(p.tree.theme)}>
+      {/* 포닉스 빨간 배경: 테마 배경 위·눈 아래에 겹쳐 opacity 만 바꾼다 (배경색 애니메이션 금지, spec.md 4.2) */}
+      {ponixRed !== null && <div aria-hidden className="ponix-red-bg pointer-events-none fixed inset-0" style={{ opacity: ponixRed ? 1 : 0 }} />}
       <Snow density={Math.round(30 + 70 * p.season.progress)} />
       <div className="relative z-10 mx-auto flex max-w-md flex-col items-center px-4 pb-10 pt-5">
         <nav className="mb-2 flex w-full items-center justify-between text-sm">
@@ -250,6 +254,7 @@ export default function TreeView(p: Props) {
               lockedIcons={!revealed}
               starMode={p.egg === "aplus" ? "aplus" : "normal"}
               crying={crying}
+              onPonixRed={setPonixRed}
             />
           </div>
         </div>

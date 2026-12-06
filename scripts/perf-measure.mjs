@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // C2 성능 측정: 헤드리스 Chromium, 모바일 폭(375px), CPU 스로틀. 데모 모드 서버(`npm run build && npm start`)가 떠 있어야 한다.
-// 사용법: node scripts/perf-measure.mjs [--base http://localhost:3000] [--cpu 4] [--secs 6] [--out result.json] [--reduced]
+// 사용법: node scripts/perf-measure.mjs [--base http://localhost:3000] [--cpu 4] [--secs 6] [--out result.json] [--reduced] [--egg star|ponix]
+// --egg: 측정 직전에 이스터에그를 켠다 (star: 꼭대기 별 탭 → 체이스·썰매, ponix: 포닉스 탭 → 빨간 배경). 평상시가 아니라 그 연출 동안을 잰다
 // 헤드리스는 GPU 없이 소프트웨어 래스터라 절대값은 실기기와 다르다. 같은 환경에서 전/후 비교용으로만 쓴다.
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -15,6 +16,7 @@ const CPU = Number(arg("cpu", 4));
 const SECS = Number(arg("secs", 6));
 const OUT = arg("out", "");
 const REDUCED = process.argv.includes("--reduced");
+const EGG = arg("egg", "");
 const CSS = arg("css", ""); // 원인 분리용: 측정 전에 넣을 CSS (예: "canvas{display:none}")
 const PAGES = arg("pages", "").split(",").filter(Boolean).length ? arg("pages", "").split(",") : ["/t/demo", "/t/demo?dday=0", "/t/demo?fill=60", "/t/demo/write", "/"];
 
@@ -37,6 +39,8 @@ for (const path of PAGES) {
   const events = [];
   cdp.on("Tracing.dataCollected", (d) => events.push(...d.value));
   const done = new Promise((r) => cdp.once("Tracing.tracingComplete", r));
+  if (EGG === "star") await page.getByRole("button", { name: /꼭대기 별/ }).click();
+  else if (EGG === "ponix") await page.getByRole("button", { name: /^포닉스($| \()/ }).click();
   await cdp.send("Tracing.start", { categories: "devtools.timeline,disabled-by-default-devtools.timeline,cc,benchmark", transferMode: "ReportEvents" });
 
   // 1) 수동 구간: 페이지에 아무것도 넣지 않고 트레이스만 받는다 (rAF 프로브를 돌리면 매 프레임 메인 스레드가 깨어나 비용이 부풀려진다).
@@ -87,6 +91,6 @@ for (const path of PAGES) {
 }
 await browser.close();
 
-console.log(`CPU ${CPU}x 스로틀 · 375x667 @2x · ${SECS}s${REDUCED ? " · reduced-motion" : ""}  (main_busy, script~raster: 1초당 ms)`);
+console.log(`CPU ${CPU}x 스로틀 · 375x667 @2x · ${SECS}s${REDUCED ? " · reduced-motion" : ""}${EGG ? ` · egg=${EGG}` : ""}  (main_busy, script~raster: 1초당 ms)`);
 console.table(rows);
 if (OUT) writeFileSync(OUT, JSON.stringify({ cpu: CPU, secs: SECS, reduced: REDUCED, rows }, null, 2));

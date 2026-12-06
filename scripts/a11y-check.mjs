@@ -112,14 +112,16 @@ console.log("\n## 키보드: /t/demo?fill=40 (장식 열기·트리 넘김·별)
   await page.goto(`${BASE}/t/demo`, { waitUntil: "networkidle" });
   const star = await tabTo(page, (a) => a.label?.startsWith("트리 꼭대기 별"));
   check(!!star, "Tab 으로 별에 닿음");
-  for (let i = 0; i < 7; i++) { await page.keyboard.press("Enter"); await page.waitForTimeout(60); }
+  for (let i = 0; i < 3; i++) { await page.keyboard.press("Enter"); await page.waitForTimeout(60); }
   const after = await active(page);
-  check(after.label?.startsWith("트리 꼭대기 별"), "별을 7번 눌러도 포커스가 별에 남음");
-  check((await status(page)).includes("산타"), "7연타 알림을 알림 영역에서 읽음");
-  const ponix = await tabTo(page, (a) => a.label?.startsWith("포닉스"));
+  check(after.label?.startsWith("트리 꼭대기 별"), "별을 여러 번 눌러도 포커스가 별에 남음");
+  check((await status(page)).includes("산타"), "별을 누르면 산타 안내를 알림 영역에서 읽음 (화면 알림 없음)");
+  const isPonix = (a) => /^포닉스($| \()/.test(a.label ?? "");
+  const ponix = await tabTo(page, isPonix);
   await page.keyboard.press("Enter");
   await page.waitForTimeout(100);
-  check(!!ponix && (await active(page)).label?.startsWith("포닉스"), "포닉스 Enter 후에도 포커스 유지");
+  check(!!ponix && isPonix(await active(page)), "포닉스 Enter 후에도 포커스 유지");
+  check((await page.getByRole("button", { name: /^포닉스 \(/ }).getAttribute("aria-pressed")) === "true", "포닉스 Enter 로 빨간 배경 켜짐 (aria-pressed)");
   const targets = await page.evaluate(() => [...document.querySelectorAll('button[aria-label]')].filter((b) => /장식|별|포닉스/.test(b.getAttribute("aria-label") ?? ""))
     .map((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); }));
   check(targets.every((s) => s >= 44), `장식·별·포닉스 터치 영역 44px 이상 (최소 ${Math.round(Math.min(...targets))}px)`);
@@ -204,10 +206,10 @@ console.log("\n## prefers-reduced-motion");
   const loops = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations === Infinity).length);
   check((await loops()) === 0, "계속 도는 애니메이션 0개 (12/25 화면)");
   const star = page.getByRole("button", { name: /트리 꼭대기 별/ });
-  for (let i = 0; i < 7; i++) await star.click();
+  await star.click();
   await page.waitForTimeout(150);
-  const sleigh = await page.evaluate(() => { const el = document.querySelector(".sleigh"); return el ? getComputedStyle(el).display : "없음"; });
-  check(sleigh === "none" || sleigh === "없음", `별 7연타 후 썰매 안 보임 (display: ${sleigh})`);
+  const sleigh = await page.evaluate(() => { const el = document.querySelector(".sleigh-lane"); return el ? getComputedStyle(el).display : "없음"; });
+  check(sleigh === "none" || sleigh === "없음", `별을 눌러도 썰매 안 보임 (display: ${sleigh})`);
   check((await loops()) === 0, "체이스 중에도 계속 도는 애니메이션 0개");
   await page.context().close();
 }

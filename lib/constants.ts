@@ -140,7 +140,6 @@ export const THEMES: Record<ThemeId, Theme> = {
   snow: { name: "눈꽃", bg: "linear-gradient(#a9c7e6, #e8f2fb)", text: "#16324f", retired: true, artAs: "classic" },
   pink: { name: "핑크", bg: "linear-gradient(#ffb7c9, #ffe3ea)", text: "#5b1d2c", retired: true, artAs: "magenta" },
   night: { name: "오로라", bg: "linear-gradient(#0a0f2c, #253a6b 60%, #3d7a7a)", text: "#fff", retired: true, artAs: "classic" },
-  // 포닉스 이스터에그(빨간 트리)가 이 테마를 쓴다 (TreeScene)
   postech: { name: "포스텍 레드", bg: "linear-gradient(#5a0f1f, #a01d32)", text: "#fff", retired: true, artAs: "magenta" },
 };
 

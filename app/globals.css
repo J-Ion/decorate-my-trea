@@ -108,12 +108,26 @@ body {
 /* 트리 그림의 빛나는 별 (star-glow.webp, 빛은 구워 넣음) — opacity 만 움직인다 */
 .star-glow-layer { animation: twinkle 2s ease-in-out infinite; }
 
+/* 산타 썰매 (spec.md 4.3): 화면 왼쪽 밖(-100% = 그림 폭) → 오른쪽 밖(100vw). 띠(.sleigh-lane)가 overflow hidden 이라
+   가로 스크롤이 생기지 않는다. 띠 높이는 그림 + 위아래로 흔들리는 여유(padding) */
+.sleigh-lane { padding: 28px 0 14px; }
 @keyframes sleigh {
-  from { transform: translateX(-30vw) translateY(0) rotate(-6deg); }
-  50% { transform: translateX(50vw) translateY(-30px) rotate(0deg); }
-  to { transform: translateX(130vw) translateY(10px) rotate(6deg); }
+  from { transform: translate(-100%, 0) rotate(-6deg); }
+  50% { transform: translate(calc(50vw - 50%), -24px) rotate(0deg); }
+  to { transform: translate(100vw, 8px) rotate(5deg); }
 }
-.sleigh { animation: sleigh 4.5s linear forwards; }
+.sleigh { animation: sleigh 4.5s linear forwards; will-change: transform; }
+
+/* 포닉스 빨간 배경 (spec.md 4.3): 사용자가 준 스토리 포스터에서 뽑은 색 + StoryCard 와 같은 눈 점.
+   POSTECH Red 토큰(#AC145A)과 다른 빨강이라 토큰으로 두지 않는다. 켜고 끌 때는 opacity 만 바뀐다.
+   포스터 아래쪽 살구색은 뺐다: 화면에 고정된 층이라 아래쪽 흰 글씨(안내·로그아웃)가 안 보인다 */
+.ponix-red-bg {
+  background:
+    radial-gradient(circle at 38px 44px, rgba(255,248,236,.42) 1px, transparent 1.5px) 0 0 / 60px 60px,
+    radial-gradient(circle at 7px 23px, rgba(255,248,236,.24) .9px, transparent 1.4px) 0 0 / 37px 37px,
+    linear-gradient(#8e1b1d 0%, #9e2525 40%, #b23a33 100%);
+  transition: opacity .5s ease;
+}
 
 @keyframes cry { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px) rotate(-8deg); } }
 .cry { animation: cry .4s ease-in-out 6; }
@@ -165,7 +179,8 @@ body {
   .bulb-chase::after { animation: none; opacity: 0; }
   .star-glow-layer { animation: none; opacity: .5; }
   .star-burst { animation: star-glow-k .55s ease-out; }
-  .sleigh, .float-heart { display: none; }
+  .sleigh-lane, .float-heart { display: none; }
+  .ponix-red-bg { transition: none; }
 }
 
 /* 스토리 이미지용 정지 화면 (TreeScene still, C7): 모든 움직임을 끄고 빛은 중간 밝기로 */

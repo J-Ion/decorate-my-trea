@@ -25,7 +25,6 @@ type Props = {
   serverNow: number; // 폰 시계가 틀려도 0시 새로 고침을 서버 시각에 맞춘다
   shareUrl: string;
   justAdded: boolean;
-  egg?: string;
   demo: boolean;
   /** 주인 화면(= 내 트리) 아래 메뉴. 프론트엔드 OwnerMenu (spec.md 2.2, F10) */
   ownerMenu?: ReactNode;
@@ -73,14 +72,8 @@ export default function TreeView(p: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [crying, setCrying] = useState(p.egg === "cry");
   // 포닉스 이스터에그의 빨간 배경 (spec.md 4.3). null 이면 한 번도 안 눌러서 층을 만들지 않는다
   const [ponixRed, setPonixRed] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!crying) return;
-    const t = setTimeout(() => setCrying(false), 2600);
-    return () => clearTimeout(t);
-  }, [crying]);
 
   const ornaments = useMemo(
     () => base.map((o, i) => ({ ...o, isNew: p.justAdded && i === base.length - 1 })),
@@ -253,8 +246,6 @@ export default function TreeView(p: Props) {
               onOrnamentClick={onOrnament}
               season={p.season}
               lockedIcons={!revealed}
-              starMode={p.egg === "aplus" ? "aplus" : "normal"}
-              crying={crying}
               onPonixRed={setPonixRed}
             />
           </div>

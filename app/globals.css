@@ -122,7 +122,6 @@ a[data-pending] { transform: scale(.97); opacity: .75; animation: nav-pending .8
 @keyframes pop-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .pop-in { animation: pop-in .45s cubic-bezier(.34,1.56,.64,1) both; }
 
-.twinkle { display: block; filter: drop-shadow(0 0 4px #ffe680); }
 @keyframes twinkle { 0%,100% { opacity: 0; } 50% { opacity: 1; } }
 /* 트리 그림의 빛나는 별 (star-glow.webp, 빛은 구워 넣음) — opacity 만 움직인다 */
 .star-glow-layer { animation: twinkle 2s ease-in-out infinite; }
@@ -147,12 +146,6 @@ a[data-pending] { transform: scale(.97); opacity: .75; animation: nav-pending .8
     linear-gradient(#8e1b1d 0%, #9e2525 40%, #b23a33 100%);
   transition: opacity .5s ease;
 }
-
-@keyframes cry { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px) rotate(-8deg); } }
-.cry { animation: cry .4s ease-in-out 6; }
-
-@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-.shake { animation: shake .3s ease-in-out 2; }
 
 @keyframes float-heart { from { transform: translateY(0) scale(.6); opacity: 1; } to { transform: translateY(-80vh) scale(1.4); opacity: 0; } }
 .float-heart { animation: float-heart 3s ease-out forwards; }
@@ -193,7 +186,7 @@ a[data-pending] { transform: scale(.97); opacity: .75; animation: nav-pending .8
    눈은 Snow.tsx, 폭죽·하트는 WriteForm.tsx 에서 끈다. */
 @keyframes star-glow-k { 0%,100% { filter: drop-shadow(0 0 6px #ffe680); } 40% { filter: drop-shadow(0 0 22px #fff3a0); } }
 @media (prefers-reduced-motion: reduce) {
-  .ornament-sway, .bulb-on, .bulb-chase, .cry, .shake, .ponix-hop, .pop-in, .float-heart { animation: none; }
+  .ornament-sway, .bulb-on, .bulb-chase, .ponix-hop, .pop-in, .float-heart { animation: none; }
   .bulb-chase { opacity: 1; }
   .bulb-chase::after { animation: none; opacity: 0; }
   .star-glow-layer { animation: none; opacity: .5; }

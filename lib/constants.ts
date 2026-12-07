@@ -190,16 +190,3 @@ const THEME_TREE_COLOR: Partial<Record<ThemeId, TreeColorId>> = {
 export function pairedTreeColor(theme: string | null | undefined): TreeColorId {
   return THEME_TREE_COLOR[selectableTheme(theme)] ?? "green";
 }
-
-// 숨은 키워드 이스터에그
-const KEYWORD_EGGS: { words: string[]; effect: "confetti" | "cry" | "aplus" | "heart"; message: string }[] = [
-  { words: ["종강"], effect: "confetti", message: "🎉 종강 축하해요! 폭죽 발사!" },
-  { words: ["과제", "레포트", "랩실"], effect: "cry", message: "😭 장식도 과제 생각에 울고 있어요..." },
-  { words: ["학점", "a+", "에이쁠"], effect: "aplus", message: "🅰️ A+ 기운을 담아 보냈어요!" },
-  { words: ["사랑해", "좋아해", "보고싶"], effect: "heart", message: "💗 두근두근... 마음이 전해지길!" },
-];
-
-export function findKeywordEgg(text: string) {
-  const t = text.toLowerCase();
-  return KEYWORD_EGGS.find((e) => e.words.some((w) => t.includes(w)));
-}

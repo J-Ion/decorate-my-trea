@@ -62,7 +62,7 @@
 | `app/layout.tsx` | 루트 레이아웃, `metadata`·`viewport`, 폰트 (`next/font/google` Jua·Gowun Dodum → `--font-jua`·`--font-gowun-dodum`) | 서버 |
 | `app/page.tsx` | 홈: 카운트다운·통계(`getStats`)·특별 트리 목록 | 서버 |
 | `app/login/page.tsx` · `app/create` · `app/me` · `app/admin` | 로그인 / 트리 생성·이름 변경 / 내 페이지 / 관리자 | 서버 (+ 폼 컴포넌트는 클라이언트) |
-| `app/t/[slug]/page.tsx` | 트리 보기. 주인이고 공개 이후면 `getLetters`(UI 분기일 뿐, 권한은 RLS), 아니면 장식만. `?dday=N`(개발·데모만), `?added`, `?egg` | 서버 → `TreeView` |
+| `app/t/[slug]/page.tsx` | 트리 보기. 주인이고 공개 이후면 `getLetters`(UI 분기일 뿐, 권한은 RLS), 아니면 장식만. `?dday=N`(개발·데모만), `?added` | 서버 → `TreeView` |
 | `app/t/[slug]/write/page.tsx` | 장식 선택 + 편지 작성 (`WriteForm`) | 서버 → 클라이언트 |
 | `app/actions.ts` | `"use server"` 서버 액션: `saveMyTree`, `adminCreateSpecialTree`, `adminResolve`, `adminSetTreeOpen`, `adminIssueReadLink`. 반환 타입 `FormState = { error?: string } \| undefined`, 성공 시 `redirect()` | 서버 |
 | `app/api/letters/route.ts` | `POST` 익명 편지 저장 (로그인 불필요, service role) | 서버 |
@@ -568,6 +568,10 @@
 ## 타임라인에 아직 없는 작업
 
 > 타임라인을 고칠 수 없는 사람·세션이 찾은 작업을 여기에 적고, 타임라인 편집 권한이 있는 사람이 번호를 붙여 옮깁니다. 옮긴 뒤에는 여기서 지웁니다.
+
+- [x] **편지 키워드 이스터에그 삭제 (2026-12-07, 브랜치 `task/remove-keyword-eggs`)** — 📱 클라이언트 (`app/t/[slug]/page.tsx` 한 줄은 🖥 프론트엔드 리뷰). 사용자 결정. 규칙은 `spec.md` 4.3. 번호를 붙여 타임라인으로 옮겨 주세요
+  - [x] 종강·과제·학점·사랑해 키워드의 문구·폭죽·우는 장식·편지 카드 흔들림·A+ 별·하트를 모두 뺌 (`WriteForm`, `TreeView`·`TreeScene`의 `egg`·`crying`·`starMode`, `?egg=`, `lib/constants.ts` `KEYWORD_EGGS`, `globals.css` `.cry`·`.shake`)
+  - [x] 고백 체크의 하트·문구, 기본 폭죽은 유지
 
 - [ ] **내 트리 공유 버튼 정리: "인스타 스토리에 올리기"·공유 창 없애기 (2026-12-07, 브랜치 `task/story-button-label`)** — 🖥 프론트엔드 (`ShareButtons`·`LineIcon`, 람쥐썬더 리뷰 필요). 베타 점검에서 버튼이 "저장"만 하는 것처럼 읽힌다는 의견. 번호를 붙여 타임라인으로 옮겨 주세요. 규칙은 `spec.md` 3장
   - [x] 버튼 문구 "인스타 스토리에 올리기", 아이콘 카메라 → 인스타 모양(둥근 사각형·원·점) · 데모 375px에서 한 줄 확인

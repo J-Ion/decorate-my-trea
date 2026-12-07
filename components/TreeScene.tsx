@@ -77,8 +77,6 @@ type Props = {
   ornaments: SceneOrnament[];
   season: SceneSeason;
   onOrnamentClick?: (o: SceneOrnament) => void;
-  starMode?: "normal" | "aplus";
-  crying?: boolean;
   lockedIcons?: boolean;
   /** 트리 색 id (trees.tree_color). 없거나 모르는 id면 theme의 트리 색 (spec.md 2.2·4.7) */
   treeColor?: string | null;
@@ -88,7 +86,7 @@ type Props = {
   onPonixRed?: (on: boolean) => void;
 };
 
-export default function TreeScene({ theme, ornaments, season, onOrnamentClick, starMode = "normal", crying, lockedIcons, treeColor, still, onPonixRed }: Props) {
+export default function TreeScene({ theme, ornaments, season, onOrnamentClick, lockedIcons, treeColor, still, onPonixRed }: Props) {
   const [ponixRed, setPonixRed] = useState(false);
   const [ponixHop, setPonixHop] = useState(0);
   const [starBurst, setStarBurst] = useState(0);
@@ -174,14 +172,8 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
           누르면 반짝이는 기준점은 별 가운데 */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div key={starBurst} className={`absolute inset-0 ${starBurst ? "star-burst" : ""}`} style={{ transformOrigin: `${(STAR_X / 300) * 100}% ${(STAR_Y / 370) * 100}%` }}>
-          {starMode === "aplus" ? (
-            <span className="twinkle absolute -translate-x-1/2 -translate-y-1/2 text-4xl" style={{ left: `${(STAR_X / 300) * 100}%`, top: `${(STAR_Y / 370) * 100}%` }}>🅰️</span>
-          ) : (
-            <>
-              <Layer src="star.webp" />
-              {starGlow && <Layer src="star-glow.webp" className="star-glow-layer" />}
-            </>
-          )}
+          <Layer src="star.webp" />
+          {starGlow && <Layer src="star-glow.webp" className="star-glow-layer" />}
         </div>
       </div>
       {/* 다시 반짝이게 하려고 바꾸는 key 는 버튼 밖(그림 쪽)에 둔다 — 버튼 자체가 다시 만들어지면 키보드 포커스가 사라진다 (C9) */}
@@ -210,10 +202,10 @@ export default function TreeScene({ theme, ornaments, season, onOrnamentClick, s
           >
             <span
               aria-hidden
-              className={`ornament-sway orn-icon relative block ${crying ? "cry" : ""}`}
+              className="ornament-sway orn-icon relative block"
               style={{ animationDelay: `${(i % 5) * 0.3}s` }}
             >
-              <OrnamentIcon orn={orn} emoji={crying ? "😭" : undefined} className="h-full w-full" emojiClassName="orn-emoji" />
+              <OrnamentIcon orn={orn} className="h-full w-full" emojiClassName="orn-emoji" />
               {lockedIcons && <span className="absolute -bottom-1 -right-1 text-[10px]">🔒</span>}
             </span>
           </button>

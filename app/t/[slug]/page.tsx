@@ -9,7 +9,7 @@ import { withNim } from "@/lib/names";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: Promise<{ slug: string }>; searchParams: Promise<{ added?: string; egg?: string; dday?: string; owner?: string; toast?: string; key?: string }> };
+type Params = { params: Promise<{ slug: string }>; searchParams: Promise<{ added?: string; dday?: string; owner?: string; toast?: string; key?: string }> };
 
 /** 교수님 비밀 열람 링크의 키 (spec.md 4.6). 맞는지는 DB가 판단하고, 여기서는 모양만 거른다 */
 function readKeyParam(key: unknown) {
@@ -37,7 +37,7 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
 
 export default async function TreePage({ params, searchParams }: Params) {
   const { slug } = await params;
-  const { added, egg, dday, owner, toast, key } = await searchParams;
+  const { added, dday, owner, toast, key } = await searchParams;
   const tree = await getTreeBySlug(slug);
   if (!tree) notFound();
 
@@ -100,7 +100,6 @@ export default async function TreePage({ params, searchParams }: Params) {
       serverNow={Date.now()}
       shareUrl={shareUrl}
       justAdded={added === "1"}
-      egg={egg}
       demo={demoMode}
       reader={reader}
       ownerMenu={isOwner ? <OwnerMenu shareUrl={shareUrl} isAdmin={!!profile?.is_admin} demo={demoMode} toast={toast} /> : undefined}

@@ -8,7 +8,7 @@ import OrnamentIcon from "@/components/OrnamentIcon";
 import Snow from "@/components/Snow";
 import TreeScene, { SLOTS_PER_PAGE, themeBackground, type SceneOrnament, type SceneSeason } from "@/components/TreeScene";
 import {
-  DEPARTMENTS, ORNAMENTS, deptOrnament, findKeywordEgg, findOrnament, type Ornament,
+  DEPARTMENTS, ORNAMENTS, deptOrnament, findOrnament, type Ornament,
 } from "@/lib/constants";
 import { withNim } from "@/lib/names";
 
@@ -84,7 +84,6 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
   const letterId = useRef<{ id: string; key: string } | undefined>(undefined);
   const firstStep = useRef(true);
 
-  const egged = findKeywordEgg(content);
   const draftKey = `write-draft:${tree.id}`;
 
   // 임시 저장 되살리기: 같은 탭에서 다시 들어오면 (인앱 브라우저 새로 고침 포함). 서버로는 보내지 않는다
@@ -183,26 +182,19 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
     sent.current = true;
     try { window.sessionStorage.removeItem(draftKey); } catch { /* 무시 */ }
 
-    // 숨은 키워드 이스터에그
-    const e = findKeywordEgg(content);
+    // 편지 내용에 따른 키워드 이스터에그는 없다 (2026-12-07 삭제, spec.md 4.3). 고백 체크만 하트·문구
     const still = reducedMotion();
     // 안내 문구가 없으면 바로 트리로 간다: 폭죽은 body 위 캔버스라 이동 중·이동 뒤에도 이어진다.
     // 예전에는 0.6초를 기다린 뒤에야 트리 화면을 요청해 그만큼 늦게 넘어갔다 (spec.md 4.2 "누름 반응")
     let delay = 0;
-    if (e) {
-      setEgg(e.message);
-      delay = 2200;
-      if (e.effect === "confetti" && !still) confetti({ particleCount: 180, spread: 100, origin: { y: 0.7 } });
-      if (e.effect === "heart" && !still) setHearts(true);
-    } else if (confession) {
+    if (confession) {
       if (!still) setHearts(true);
       setEgg("💘 두근두근... 크리스마스에 전해질 거예요");
       delay = 2000;
     } else if (!still) {
       confetti({ particleCount: 60, spread: 60, origin: { y: 0.8 }, colors: ["#c8102e", "#1f7a45", "#ffd36b"] });
     }
-    const q = e && (e.effect === "aplus" || e.effect === "cry") ? `&egg=${e.effect}` : "";
-    const next = `/t/${tree.slug}?added=1${q}`;
+    const next = `/t/${tree.slug}?added=1`;
     if (delay) setTimeout(() => router.push(next), delay);
     else router.push(next);
   }
@@ -305,9 +297,9 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
               </div>
             )}
 
-            <section className={`card mt-4 flex flex-col gap-4 p-4 ${egged?.effect === "cry" ? "shake" : ""}`}>
+            <section className="card mt-4 flex flex-col gap-4 p-4">
               <div className="flex items-center gap-3 rounded-xl border-[1.5px] border-slate-200 px-3 py-2.5">
-                <OrnamentIcon orn={selected} emoji={egged?.effect === "cry" ? "😭" : undefined} className="h-11 w-11 shrink-0" emojiClassName="text-2xl" />
+                <OrnamentIcon orn={selected} className="h-11 w-11 shrink-0" emojiClassName="text-2xl" />
                 <span className="flex flex-col">
                   <span className="text-xs text-slate-500">고른 장식</span>
                   <span className="font-bold">{selected.label}</span>
@@ -331,8 +323,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
                   placeholder={isProfessor ? "교수님, 한 학기 동안 감사했습니다..." : "크리스마스에 전하고 싶은 말을 적어 주세요"}
                   className="min-h-[150px] w-full resize-none rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base leading-7 focus:border-[#c8102e]"
                 />
-                <div className="flex justify-between text-xs text-slate-500">
-                  <span>{egged ? "✨ 뭔가 일어날 것 같은 예감..." : ""}</span>
+                <div className="flex justify-end text-xs text-slate-500">
                   <span>{content.length} / 1000</span>
                 </div>
               </div>

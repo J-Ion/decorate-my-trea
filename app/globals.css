@@ -97,7 +97,7 @@ a[data-pending] { transform: scale(.97); opacity: .75; animation: nav-pending .8
 }
 .btn-light { background: #fff; color: #1d2b3a; box-shadow: 0 4px 0 #c9d3dd; }
 .btn-ghost { background: rgba(255,255,255,.15); color: inherit; }
-/* 눈 얹은 버튼 (D7 snow-cap.svg + 눈 입자): 내 트리 만들기·카카오·Google·내 트리 링크 공유하기·스토리용 이미지 저장에만 */
+/* 눈 얹은 버튼 (D7 snow-cap.svg + 눈 입자): 내 트리 만들기·카카오·Google·내 트리 링크 공유하기·인스타 스토리에 올리기에만 */
 .btn-snow { padding-top: calc(.85rem + 8px); margin-top: 7px; }
 .btn-snow::before {
   content: ""; position: absolute; left: -2px; top: -7px; width: calc(100% + 4px); height: 26px; pointer-events: none;

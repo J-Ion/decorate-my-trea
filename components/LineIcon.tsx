@@ -7,8 +7,8 @@ const PATHS = {
   edit: <><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></>,
   // 링크 고리: 내 트리 링크 공유하기
   link: <><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" /><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" /></>,
-  // 카메라: 스토리용 이미지 저장
-  camera: <><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.4" /></>,
+  // 인스타 모양(둥근 사각형·렌즈·점): 인스타 스토리에 올리기
+  story: <><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17 7h.01" /></>,
 };
 
 export type LineIconName = keyof typeof PATHS;

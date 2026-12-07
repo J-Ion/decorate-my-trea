@@ -1,5 +1,6 @@
 // 카카오톡 카드 공유 (C11, spec.md 2.2 · 3장 "내 트리 아래", 브라우저 전용 — SSR 에서 import 해도 안전하다)
-// 공유 창을 열 때 loadKakao() 로 미리 준비하고, 버튼을 누르면 shareKakao() 를 부른다.
+// 2026-12-07 공유 창을 없애면서 지금은 어느 화면도 부르지 않는다 (spec.md 3장 "링크 공유"). C11을 하면 카드 공유 버튼을 따로 더한다.
+// 버튼을 보여 줄 때 loadKakao() 로 미리 준비하고, 버튼을 누르면 shareKakao() 를 부른다.
 // 어떤 실패도 throw 하지 않고 false 를 돌려준다 → 화면은 lib/share.ts 의 shareLink() 로 넘어간다.
 
 // 버전을 올릴 때는 URL 과 integrity 를 함께 바꾼다: https://developers.kakao.com/docs/ko/javascript/download

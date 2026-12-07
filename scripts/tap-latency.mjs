@@ -32,7 +32,7 @@ const SCENARIOS = [
   { name: "로그인(데모) → 트리 만들기 화면", start: "/login?next=/create", tap: (p) => p.getByRole("button", { name: /카카오/ }), done: "location.pathname==='/create'" },
   { name: "내 트리 → 수정하기", start: "/t/demo", login: true, tap: (p) => p.getByRole("link", { name: /내 트리 수정하기/ }), done: "location.pathname==='/me/style' && !!document.querySelector('form')" },
   { name: "수정하기 → 저장", start: "/me/style", login: true, tap: (p) => p.getByRole("button", { name: "저장하기" }), done: "location.pathname==='/t/demo'" },
-  { name: "내 트리 → 스토리 이미지 저장", start: "/t/demo", login: true, tap: (p) => p.getByRole("button", { name: /스토리용 이미지/ }), done: "!!document.querySelector('[role=dialog] img, a[download]')" },
+  { name: "내 트리 → 인스타 스토리에 올리기", start: "/t/demo", login: true, tap: (p) => p.getByRole("button", { name: /스토리에 올리기/ }), done: "!!document.querySelector('[role=dialog] img, a[download]')" },
 ];
 
 // 누른 요소 안의 변화, <html>의 속성 변화, 진행 표시(role=progressbar/status, aria-busy)가 생기면 "첫 반응"

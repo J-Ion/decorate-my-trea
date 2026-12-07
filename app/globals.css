@@ -277,19 +277,23 @@ a[data-pending] { transform: scale(.97); opacity: .75; animation: nav-pending .8
 /* 신고 버튼이 없을 때(데모·교수님 열람) 넘기기 버튼이 가운데 오게 닫기 버튼만큼 비운다 */
 .letter-action-space { width: 62px; }
 
-/* 편지 열기 연출 (C8): transform·opacity 만 움직인다. 닫힌 봉투 0~.25초 → .4초부터 열린 봉투 → .85초(LetterModal ENVELOPE_MS)부터 편지지 .35초 */
+/* 편지 열기 연출 (C8 후속): transform·opacity 만 움직인다. 닫힌 봉투 .4초 등장 → 누를 때까지 기다림 →
+   누르면(.letter-envelope-opened) 열린 봉투 .5초·닫힌 봉투 사라짐 → .65초(LetterModal OPENING_MS)부터 봉투가 사라지며 편지지 .6초 */
 @keyframes envelope-in-k { from { opacity: 0; transform: translateY(24px) scale(.85); } to { opacity: 1; transform: none; } }
 @keyframes envelope-open-k { from { opacity: 0; transform: translateY(4%); } to { opacity: 1; transform: none; } }
 @keyframes envelope-fade-k { to { opacity: 0; } }
 @keyframes letter-in-k { from { opacity: 0; transform: translateY(8%) scale(.8); } to { opacity: 1; transform: none; } }
 @keyframes letter-turn-k { from { opacity: 0; transform: translateX(calc(var(--turn) * 16px)); } to { opacity: 1; transform: none; } }
-.letter-envelope-closed { animation: envelope-in-k .25s ease-out both, envelope-fade-k .15s linear .5s forwards; }
-.letter-envelope-open { animation: envelope-open-k .2s ease-out .4s both; }
-.letter-envelope-leaving { animation: envelope-fade-k .25s ease-out both; }
-.letter-sheet { position: relative; animation: letter-in-k .35s cubic-bezier(.2, .9, .3, 1) both; }
+.letter-envelope-closed { animation: envelope-in-k .4s ease-out both; }
+button.letter-envelope-closed { display: block; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; border-radius: calc(var(--e) * 12); }
+.letter-envelope-open { opacity: 0; pointer-events: none; }
+.letter-envelope-opened .letter-envelope-closed { animation: envelope-fade-k .5s linear forwards; }
+.letter-envelope-opened .letter-envelope-open { animation: envelope-open-k .5s ease-out both; }
+.letter-envelope-leaving { animation: envelope-fade-k .6s ease-out both; }
+.letter-sheet { position: relative; animation: letter-in-k .6s cubic-bezier(.2, .9, .3, 1) both; }
 .letter-turn { animation: letter-turn-k .18s ease-out both; }
 @media (prefers-reduced-motion: reduce) {
-  .letter-envelope-closed, .letter-envelope-open, .letter-envelope-leaving, .letter-sheet, .letter-turn { animation: none; }
+  .letter-envelope-closed, .letter-envelope-open, .letter-envelope-opened .letter-envelope-closed, .letter-envelope-opened .letter-envelope-open, .letter-envelope-leaving, .letter-sheet, .letter-turn { animation: none; }
 }
 
 /* 편지·공유 창이 떠 있는 동안 뒤의 트리 화면이 스크롤되지 않게 (아이폰에서 어두운 배경을 밀면 페이지가 움직였다) */

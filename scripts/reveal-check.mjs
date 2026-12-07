@@ -150,7 +150,8 @@ async function runTab(tab) {
       const text = document.body.innerText;
       if (text.includes("injected 500")) return "raw-500";
       if (text.includes("잠시 문제가 생겼어요")) return "error-page";
-      const status = document.querySelector('[role="status"]')?.textContent ?? "";
+      // 화면에 role=status 가 여럿이라(TreeScene·알림 등) 공개 배너가 첫 번째가 아닐 수 있다 — 모두 합쳐 본다
+      const status = [...document.querySelectorAll('[role="status"]')].map((e) => e.textContent).join(" ");
       const chip = document.querySelector("nav span.rounded-full")?.textContent ?? "";
       if (chip.includes("편지 오픈")) return "opened";
       if (status.includes("붐벼요")) return "failed";

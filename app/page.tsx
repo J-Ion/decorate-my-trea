@@ -51,14 +51,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       <div className="relative z-10 mx-auto flex max-w-md flex-col items-center px-4 pb-10 pt-2 text-center">
         <h1 className="font-display text-[34px] leading-tight tracking-wide">POSTECH CHRISTMAS</h1>
         <p className="mt-1.5 text-[15px] leading-6 opacity-90">
-          내 트리를 공유하면 친구들이 <span className="text-postech-orange">익명 편지</span>로 꾸며줘요.<br />편지는 <span className="text-postech-orange">12월 25일</span>에 열려요.
+          내 트리를 공유하면 친구들이 <span className="text-postech-orange">익명 편지</span>로 꾸며줘요.<br />{season.revealed ? <>편지가 <span className="text-postech-orange">열렸어요!</span> 트리에서 읽어 보세요.</> : <>편지는 <span className="text-postech-orange">12월 25일</span>에 열려요.</>}
         </p>
         <p className="font-display mt-3 text-[44px] leading-none tabular-nums text-postech-orange" aria-label={season.revealed ? "메리 크리스마스" : `크리스마스까지 ${season.daysLeft}일`}>
           {season.revealed ? "메리 크리스마스!" : `D-${season.daysLeft}`}
         </p>
 
         <div className="mt-3 w-full max-w-[300px]">
-          <TreeScene theme="classic" ornaments={PREVIEW} season={season} lockedIcons />
+          <TreeScene theme="classic" ornaments={PREVIEW} season={season} lockedIcons={!season.revealed} />
         </div>
 
         <section className="mt-4 flex w-full flex-col gap-3">

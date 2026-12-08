@@ -3,7 +3,7 @@ import { useState } from "react";
 import Toast from "@/components/Toast";
 import { copyLink, COPY_FAILED_MESSAGE } from "@/lib/share";
 
-// /admin 교수님 목록: 교수님 비밀 열람 링크 보기·복사 (spec.md 4.6, T9). 링크 만들기·다시 만들기 폼은 페이지에 있다
+// /admin 교수님 목록: 교수님 비밀 열람 링크 보기·복사 (spec.md 4.6, T9). 링크 만들기 폼은 AdminProfessorList 에 있다 (다시 만들기는 없음)
 export default function ReadLinkBox({ url, name }: { url: string; name: string }) {
   const [toast, setToast] = useState<{ text: string; n: number } | null>(null);
   const say = (text: string) => setToast((t) => ({ text, n: (t?.n ?? 0) + 1 }));

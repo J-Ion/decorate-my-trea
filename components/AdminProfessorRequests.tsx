@@ -1,10 +1,9 @@
-import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
-import { adminDeleteProfessorRequest, adminSetRequestStatus } from "@/app/actions";
+import { adminSetRequestStatus } from "@/app/actions";
 import { DEPARTMENTS } from "@/lib/constants";
 import type { ProfessorRequestRow, ProfessorRequestStatus } from "@/lib/data";
 
 // /admin "요청" 탭 (S23, spec.md 4.6 · 5.1): 학생 요청을 이름 + 학과로 묶어 요청 수 많은 순 (학과가 다르면 다른 교수님).
-// 이름마다 여쭤봄·거절·트리 만듦 표시와, 장난·비속어 요청 지우기. 표시한 이름(거절·트리 만듦)은 DB 가 아래로 보낸다.
+// 이름마다 여쭤봄·거절·트리 만듦 표시 (요청 지우기는 2026-12-08에 뺐다). 표시한 이름(거절·트리 만듦)은 DB 가 아래로 보낸다.
 
 const STATUS: Record<ProfessorRequestStatus, { label: string; chip: string }> = {
   asked: { label: "여쭤봄", chip: "bg-amber-100 text-amber-900" },
@@ -58,17 +57,6 @@ export default function AdminProfessorRequests({ requests, open }: { requests: P
               </form>
             ))}
           </div>
-          <form action={adminDeleteProfessorRequest} className="border-t border-slate-200 pt-2">
-            <input type="hidden" name="name_key" value={r.name_key} />
-            <input type="hidden" name="department" value={r.department} />
-            <ConfirmSubmitButton
-              confirm={`"${r.name}"(${deptName(r.department)}) 요청 ${r.request_count}건을 모두 지울까요? 장난·비속어 요청일 때만 지워 주세요. 되돌릴 수 없어요.`}
-              pendingLabel="지우는 중…"
-              className="flex min-h-11 w-full items-center justify-center rounded-xl text-sm text-red-700 underline underline-offset-4"
-            >
-              요청 지우기 (장난·비속어)
-            </ConfirmSubmitButton>
-          </form>
         </div>
       ))}
     </>

@@ -353,17 +353,3 @@ export async function adminSetRequestStatus(fd: FormData) {
   revalidatePath("/admin");
   redirect(back(error ? "failed" : "request_marked"));
 }
-
-export async function adminDeleteProfessorRequest(fd: FormData) {
-  const back = (toast: string) => `/admin?tab=requests&toast=${toast}`;
-  if (demoMode) redirect(back("demo"));
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(loginPath("/admin?tab=requests"));
-  const { error } = await supabase.rpc("admin_delete_professor_request", {
-    p_name_key: String(fd.get("name_key") ?? ""), p_department: String(fd.get("department") ?? ""),
-  });
-  if (error) console.error("[actions] admin_delete_professor_request", errorInfo(error));
-  revalidatePath("/admin");
-  redirect(back(error ? "failed" : "request_deleted"));
-}

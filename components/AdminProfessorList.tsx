@@ -158,17 +158,9 @@ export default function AdminProfessorList({ professors }: { professors: AdminPr
             <p className="text-xs font-bold text-slate-600">교수님 열람 링크</p>
             {t.readUrl ? (
               <>
+                {/* 링크 다시 만들기 버튼은 두지 않는다 (2026-12-08 사용자 결정) — 링크 교체는 SQL 편집기에서 (docs/s7-professor-setup.md 4장) */}
                 <ReadLinkBox url={t.readUrl} name={t.owner_name} />
-                <form action={adminIssueReadLink}>
-                  <input type="hidden" name="tree_id" value={t.id} />
-                  <ConfirmSubmitButton
-                    confirm={`${t.owner_name} 열람 링크를 다시 만들까요? 이전 링크는 더 이상 쓸 수 없어요.`}
-                    pendingLabel="만드는 중…" className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
-                  >
-                    링크 다시 만들기
-                  </ConfirmSubmitButton>
-                </form>
-                <p className="text-xs leading-5 text-slate-500">교수님은 이 링크를 열고 위 메일로 인증하면 12월 25일 0시부터 편지를 읽어요. 링크만으로는 편지가 열리지 않지만 교수님께만 보내 주세요. 다시 만들면 이전 링크는 못 써요.</p>
+                <p className="text-xs leading-5 text-slate-500">교수님은 이 링크를 열고 위 메일로 인증하면 12월 25일 0시부터 편지를 읽어요. 링크만으로는 편지가 열리지 않지만 교수님께만 보내 주세요.</p>
               </>
             ) : (
               <>

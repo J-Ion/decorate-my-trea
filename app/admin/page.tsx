@@ -38,7 +38,6 @@ const TOASTS: Record<string, string> = {
   deleted: "편지를 지웠어요",
   failed: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
   request_marked: "요청 표시를 바꿨어요",
-  request_deleted: "요청을 지웠어요",
   demo: "데모라 저장되지 않아요",
 };
 

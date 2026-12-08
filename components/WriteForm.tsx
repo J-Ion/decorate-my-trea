@@ -313,7 +313,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
                   placeholder={DEFAULT_NICK} enterKeyHint="next" aria-describedby="write-nick-help"
                   className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base focus:border-[#c8102e]"
                 />
-                <span id="write-nick-help" className="text-xs text-slate-500">비워 두면 &lsquo;{DEFAULT_NICK}&rsquo;로 달려요. 다른 사람도 볼 수 있으니 실명은 쓰지 마세요.</span>
+                <span id="write-nick-help" className="text-xs text-slate-500">비워 두면 &lsquo;{DEFAULT_NICK}&rsquo;로 달려요.</span>
               </div>
 
               <div className="flex flex-col gap-1.5">

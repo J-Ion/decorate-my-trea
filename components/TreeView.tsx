@@ -30,6 +30,8 @@ type Props = {
   ownerMenu?: ReactNode;
   /** 교수님 비밀 열람 링크(`?key=`)가 맞을 때: 주인처럼 편지를 읽지만 공유·주인 메뉴·신고는 없다 (spec.md 2.2, 4.6) */
   reader?: boolean;
+  /** 열람 링크는 맞지만 교수님 메일 인증 전일 때 페이지가 넘기는 인증 카드 (S22, spec.md 2.2-2·4.6). 있으면 열람 안내 대신 그린다 */
+  readerGate?: ReactNode;
 };
 
 // 스와이프로 인정하는 최소 가로 이동(px). 세로 스크롤과 구분하려고 가로가 세로의 1.5배 이상일 때만 넘긴다.
@@ -288,11 +290,13 @@ export default function TreeView(p: Props) {
         <div className="mt-5 flex w-full flex-col gap-3">
           {reader ? (
             <>
-              <p className="text-center text-sm opacity-90">
-                {revealed
-                  ? count > 0 ? "장식을 눌러 학생들의 편지를 읽어보세요 💌" : "아직 달린 편지가 없어요"
-                  : <>편지는 <b>12월 25일 0시</b>에 열려요. 그때 이 링크로 다시 와 주세요!</>}
-              </p>
+              {p.readerGate ?? (
+                <p className="text-center text-sm opacity-90">
+                  {revealed
+                    ? count > 0 ? "장식을 눌러 학생들의 편지를 읽어보세요 💌" : "아직 달린 편지가 없어요"
+                    : <>편지는 <b>12월 25일 0시</b>에 열려요. 그때 이 링크로 다시 와 주세요!</>}
+                </p>
+              )}
               <p className="text-center text-xs opacity-75">🔑 교수님 전용 열람 링크예요. 다른 사람에게 보내지 말아 주세요.</p>
               {p.demo && <p className="text-center text-xs"><span className="rounded-full bg-pink-300 px-3 py-1 text-black">데모: 교수님 열람 링크</span></p>}
               <Link href={p.isLoggedIn ? "/me" : "/login"} className="btn btn-light w-full">

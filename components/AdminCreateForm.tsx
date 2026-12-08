@@ -43,6 +43,11 @@ export default function AdminCreateForm() {
           </select>
         </div>
       </div>
+      {/* 교수님 열람 인증 메일 (S22, spec.md 4.6): 열람 링크 + 이 메일로 인증해야 편지가 열린다. 관리자만 본다 */}
+      <label htmlFor="t-email" className={`${label} mt-1`}>교수님 학교 메일</label>
+      <input id="t-email" name="reader_email" type="email" defaultValue={val("reader_email")} maxLength={254}
+        autoComplete="off" placeholder="예: prof@postech.ac.kr" aria-describedby="t-email-help" className={input} />
+      <p id="t-email-help" className="text-xs text-slate-500">교수님이 이 메일로 인증해야 열람 링크로 편지를 읽을 수 있어요. 나중에 목록에서 넣어도 돼요.</p>
 
       <button className="btn btn-primary mt-3 w-full" disabled={pending}>{pending ? "만드는 중…" : "만들기"}</button>
     </form>

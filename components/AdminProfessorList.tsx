@@ -5,7 +5,7 @@ import AdminEditForm from "@/components/AdminEditForm";
 import { rememberCard, takeRememberedCard } from "@/components/adminReturnCard";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 import ReadLinkBox from "@/components/ReadLinkBox";
-import { adminIssueReadLink, adminSetTreeOpen } from "@/app/actions";
+import { adminIssueReadLink, adminSetReaderEmail, adminSetTreeOpen } from "@/app/actions";
 import { DEPARTMENTS } from "@/lib/constants";
 import type { AdminTreeRow } from "@/lib/data";
 
@@ -68,6 +68,7 @@ export default function AdminProfessorList({ professors }: { professors: AdminPr
     : professors;
   const closed = professors.filter((t) => !t.is_open).length;
   const noLink = professors.filter((t) => !t.read_key).length;
+  const noEmail = professors.filter((t) => !t.reader_email).length;
 
   return (
     <>
@@ -84,7 +85,7 @@ export default function AdminProfessorList({ professors }: { professors: AdminPr
             </div>
           </div>
           <p className="text-sm opacity-85">
-            교수님 {professors.length}명 · 닫힘 {closed} · 링크 없음 {noLink}
+            교수님 {professors.length}명 · 닫힘 {closed} · 링크 없음 {noLink} · 메일 없음 {noEmail}
           </p>
           {/* 검색 결과 수가 바뀌면 화면 낭독기로 알린다 */}
           <p className="sr-only" role="status">{searching ? `${shown.length}명 찾았어요` : ""}</p>
@@ -135,8 +136,25 @@ export default function AdminProfessorList({ professors }: { professors: AdminPr
             <AdminEditForm tree={t} />
           </div>
 
-          {/* 교수님 비밀 열람 링크 (spec.md 4.6, T9): 로그인 없이 12/25 0시부터 편지를 읽는 링크 */}
+          {/* 교수님 비밀 열람 링크 (spec.md 4.6, T9) + 학교 메일 인증 (S22): 링크 + 이 메일로 인증해야 12/25 0시부터 편지가 열린다 */}
           <div className="flex flex-col gap-2 border-t border-slate-200 pt-3">
+            <form action={adminSetReaderEmail} className="flex flex-col gap-1.5">
+              <input type="hidden" name="tree_id" value={t.id} />
+              <label htmlFor={`email-${t.id}`} className="text-xs font-bold text-slate-600">교수님 학교 메일 (열람 인증)</label>
+              <div className="flex gap-2">
+                <input
+                  id={`email-${t.id}`} name="reader_email" type="email" defaultValue={t.reader_email ?? ""} maxLength={254}
+                  autoComplete="off" placeholder="예: prof@postech.ac.kr"
+                  className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900"
+                />
+                <ConfirmSubmitButton
+                  confirm={`${t.owner_name} 열람 인증 메일을 저장할까요? 이 메일로 인증한 계정만 링크로 편지를 읽을 수 있어요.`}
+                  pendingLabel="저장 중…" className="min-h-11 shrink-0 rounded-xl border border-slate-300 px-3 text-sm font-bold">
+                  저장
+                </ConfirmSubmitButton>
+              </div>
+              {!t.reader_email && <p className="text-xs font-bold leading-5 text-red-700">메일을 넣기 전에는 링크로 편지를 읽을 수 없어요.</p>}
+            </form>
             <p className="text-xs font-bold text-slate-600">교수님 열람 링크</p>
             {t.readUrl ? (
               <>
@@ -150,20 +168,20 @@ export default function AdminProfessorList({ professors }: { professors: AdminPr
                     링크 다시 만들기
                   </ConfirmSubmitButton>
                 </form>
-                <p className="text-xs leading-5 text-slate-500">링크를 가진 사람은 로그인 없이 12월 25일 0시부터 편지를 읽을 수 있어요. 교수님께만 보내 주세요. 다시 만들면 이전 링크는 못 써요.</p>
+                <p className="text-xs leading-5 text-slate-500">교수님은 이 링크를 열고 위 메일로 인증하면 12월 25일 0시부터 편지를 읽어요. 링크만으로는 편지가 열리지 않지만 교수님께만 보내 주세요. 다시 만들면 이전 링크는 못 써요.</p>
               </>
             ) : (
               <>
                 <form action={adminIssueReadLink}>
                   <input type="hidden" name="tree_id" value={t.id} />
                   <ConfirmSubmitButton
-                    confirm={`${t.owner_name} 열람 링크를 만들까요? 링크를 가진 사람은 크리스마스에 편지를 읽을 수 있어요.`}
+                    confirm={`${t.owner_name} 열람 링크를 만들까요? 교수님이 링크를 열고 학교 메일로 인증하면 크리스마스에 편지를 읽을 수 있어요.`}
                     pendingLabel="만드는 중…" className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 text-sm font-bold"
                   >
                     열람 링크 만들기
                   </ConfirmSubmitButton>
                 </form>
-                <p className="text-xs leading-5 text-slate-500">교수님은 이 링크로 로그인 없이 12월 25일 0시부터 편지를 읽어요.</p>
+                <p className="text-xs leading-5 text-slate-500">교수님은 이 링크를 열고 학교 메일로 인증하면 12월 25일 0시부터 편지를 읽어요.</p>
               </>
             )}
           </div>

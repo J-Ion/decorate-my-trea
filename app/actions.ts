@@ -149,7 +149,7 @@ async function ensureTreeOpen(supabase: Awaited<ReturnType<typeof createClient>>
 export async function adminCreateSpecialTree(_: EditFormState, fd: FormData): Promise<EditFormState> {
   // 실패하면 보낸 값을 돌려줘 폼을 다시 채운다 (adminUpdateSpecialTree 와 같음)
   const values = Object.fromEntries(
-    ["title", "owner_name", "description", "theme", "department"].map((k) => [k, String(fd.get(k) ?? "")]),
+    ["title", "owner_name", "description", "theme", "department", "reader_email"].map((k) => [k, String(fd.get(k) ?? "")]),
   );
   const fail = (error: string) => ({ error, values });
   if (demoMode) return fail("데모라 저장되지 않아요. 실서버에서는 만들자마자 열린 트리가 돼요.");
@@ -159,6 +159,9 @@ export async function adminCreateSpecialTree(_: EditFormState, fd: FormData): Pr
   const v = readSpecialTreeForm(fd);
   const kind = fd.get("kind") === "special" ? "special" : "professor";
   if (!v.title || !v.owner_name) return fail("제목과 이름을 입력해주세요.");
+  // 교수님 열람 인증 메일 (S22, spec.md 4.6). 트리를 만들기 전에 모양부터 본다 — 저장·소문자 정리는 DB가 한다
+  const readerEmail = String(fd.get("reader_email") ?? "").trim();
+  if (readerEmail && !looksLikeEmail(readerEmail)) return fail(EMAIL_INVALID);
   const slugRaw = String(fd.get("slug") ?? "").trim().toLowerCase();
   const fixedSlug = /^[a-z0-9-]{4,40}$/.test(slugRaw) ? slugRaw : null;
 
@@ -178,10 +181,12 @@ export async function adminCreateSpecialTree(_: EditFormState, fd: FormData): Pr
       // 0012 의 RPC 는 열린 트리로 만들지만, 0012 가 빠졌거나 예전 마이그레이션(0006·0009)을 다시 돌린 DB 에서는
       // 닫힌 채 생긴다. 실제 상태를 읽어 닫혀 있으면 한 번 열고, 그래도 닫혀 있을 때만 "열지 못했어요"로 알린다 (spec.md 2.3, 4.6)
       const opened = r.id ? await ensureTreeOpen(supabase, r.id) : false;
+      const emailSaved = !readerEmail || (r.id ? await saveReaderEmail(supabase, r.id, readerEmail) === "ok" : false);
       revalidatePath("/admin");
       revalidatePath("/");
       revalidatePath("/professors");
-      redirect(`/admin?tab=list&toast=${opened ? "created" : "created_closed"}`); // 목록 탭 맨 위에 보인다
+      // 목록 탭 맨 위에 보인다. 메일 저장이 실패하면 목록 카드에서 다시 넣는다
+      redirect(`/admin?tab=list&toast=${!opened ? "created_closed" : emailSaved ? "created" : "created_no_email"}`);
     }
     if (r.error !== "slug_taken" || fixedSlug) return fail(CREATE_ERRORS[r.error ?? ""] ?? CREATE_FAILED);
   }
@@ -262,6 +267,37 @@ export async function adminUpdateSpecialTree(_: EditFormState, fd: FormData): Pr
   revalidatePath("/professors");
   revalidatePath("/");
   redirect("/admin?tab=list&toast=updated");
+}
+
+// ---------- 관리자: 교수님 열람 인증 메일 (spec.md 4.6, S22, 0017) ----------
+const EMAIL_INVALID = "교수님 메일 주소를 다시 확인해 주세요.";
+function looksLikeEmail(v: string) {
+  return v.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+}
+
+/** admin_set_reader_email(0017) 호출. 빈 값이면 지운다. "ok" · "invalid" · "failed" */
+async function saveReaderEmail(supabase: Awaited<ReturnType<typeof createClient>>, treeId: string, email: string) {
+  const { data, error } = await supabase.rpc("admin_set_reader_email", { p_tree_id: treeId, p_email: email });
+  if (error) {
+    console.error("[actions] admin_set_reader_email", errorInfo(error));
+    return "failed" as const;
+  }
+  const r = (data ?? {}) as { ok?: boolean; error?: string };
+  if (r.ok === true) return "ok" as const;
+  return r.error === "invalid_email" ? "invalid" as const : "failed" as const;
+}
+
+export async function adminSetReaderEmail(fd: FormData) {
+  const back = (toast: string) => `/admin?tab=list&toast=${toast}`;
+  if (demoMode) redirect(back("demo"));
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(loginPath("/admin?tab=list"));
+  const email = String(fd.get("reader_email") ?? "").trim();
+  if (email && !looksLikeEmail(email)) redirect(back("email_invalid"));
+  const r = await saveReaderEmail(supabase, String(fd.get("tree_id")), email);
+  revalidatePath("/admin");
+  redirect(back(r === "ok" ? (email ? "email_saved" : "email_cleared") : r === "invalid" ? "email_invalid" : "failed"));
 }
 
 // ---------- 관리자: 교수님 비밀 열람 링크 (spec.md 4.6, T9) ----------

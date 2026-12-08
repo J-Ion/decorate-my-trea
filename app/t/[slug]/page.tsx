@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import OwnerMenu from "@/components/OwnerMenu";
+import ReaderEmailLogin from "@/components/ReaderEmailLogin";
 import TreeView from "@/components/TreeView";
 import { demoMode, getIsRevealed, getLetters, getLettersByReadKey, getOrnaments, getProfile, getRevealAt, getTreeBySlug, getUser } from "@/lib/data";
 import { getSeason, parseForcedDday, TOTAL_BULBS } from "@/lib/season";
@@ -41,9 +42,10 @@ export default async function TreePage({ params, searchParams }: Params) {
   const tree = await getTreeBySlug(slug);
   if (!tree) notFound();
 
-  // 교수님 비밀 열람 링크 (spec.md 4.6, T9): null = 키가 틀림 → 그냥 방문자 화면. 본문 공개 시점은 DB가 강제한다.
+  // 교수님 비밀 열람 링크 (spec.md 4.6, T9): null = 키가 틀림 → 그냥 방문자 화면. 본문 공개 시점과
+  // 교수님 메일 인증(S22)은 DB가 강제한다 — 인증 전이면 letters 가 비고 status 로 인증 카드를 그린다.
   const readKey = tree.kind === "professor" ? readKeyParam(key) : "";
-  const [user, revealAt, dbRevealed, keyLetters] = await Promise.all([
+  const [user, revealAt, dbRevealed, keyResult] = await Promise.all([
     getUser(), getRevealAt(), getIsRevealed(), readKey ? getLettersByReadKey(tree.slug, readKey) : null,
   ]);
   // ?owner=1 은 데모 모드 전용 주인 화면 미리보기 (인앱 브라우저 QA 용: 공유 버튼·스토리 이미지 저장 확인).
@@ -68,7 +70,9 @@ export default async function TreePage({ params, searchParams }: Params) {
   // demoMode 가 아니면 이 조건은 revealed 그대로라 실서버의 열람 판단은 바뀌지 않는다.
   // 열람 링크(reader)는 주인이 아닐 때만. 본문은 DB가 공개 이후에만 주므로 실서버에서는 받은 그대로 넘긴다.
   // 데모는 가짜 편지가 늘 오므로 ?dday 로 흉내 낸 공개 전에는 넘기지 않는다.
-  const reader = !isOwner && keyLetters !== null;
+  const reader = !isOwner && keyResult !== null;
+  const keyLetters = keyResult?.letters ?? null;
+  const readerStatus = reader && keyResult ? keyResult.status : null;
   const ownerReads = !reader && isOwner && (revealed || (demoMode && season.revealed));
   // 공개 뒤 주인은 편지 목록이 장식 목록을 다 담고 있어 get_ornaments 를 따로 부르지 않는다 (0시에 가장 몰리는 요청).
   // 데모는 getOrnaments 의 공개 실패 흉내(DEMO_REVEAL_FAILURES, C12)를 지나도록 그대로 부른다.
@@ -102,6 +106,9 @@ export default async function TreePage({ params, searchParams }: Params) {
       justAdded={added === "1"}
       demo={demoMode}
       reader={reader}
+      readerGate={readerStatus && readerStatus !== "ok"
+        ? <ReaderEmailLogin status={readerStatus} demo={demoMode} next={`/t/${tree.slug}?key=${encodeURIComponent(readKey)}`} />
+        : undefined}
       ownerMenu={isOwner ? <OwnerMenu shareUrl={shareUrl} isAdmin={!!profile?.is_admin} demo={demoMode} toast={toast} /> : undefined}
     />
   );

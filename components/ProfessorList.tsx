@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import ProfessorRequestForm from "@/components/ProfessorRequestForm";
 import { DEPARTMENTS } from "@/lib/constants";
 import type { ProfessorRow } from "@/lib/data";
 
@@ -10,7 +11,11 @@ const deptName = (id: string | null) => DEPARTMENTS.find((d) => d.id === id)?.na
  * /professors 목록 (spec.md 3장 "학생 → 교수님", 4.6, 2026-12-03 결정): 열린 트리만(getProfessors()·list_professors 0012 가 걸러 넘김), 교수님 이름순(같으면 학과순), 검색.
  * 하트(관심) 버튼은 두지 않는다 — DB 값과 toggle_professor_like 함수는 남기고 실행 권한만 거뒀다 (0012). 검색은 받은 목록을 화면에서 거른다
  */
-export default function ProfessorList({ professors }: { professors: ProfessorRow[] }) {
+export default function ProfessorList({ professors, request }: {
+  professors: ProfessorRow[];
+  /** 교수님 트리 요청 카드 (S23). 요청 마감 뒤에는 페이지가 넘기지 않는다 */
+  request?: { isLoggedIn: boolean };
+}) {
   const [query, setQuery] = useState("");
 
   const q = query.trim();
@@ -37,7 +42,9 @@ export default function ProfessorList({ professors }: { professors: ProfessorRow
       <p className="sr-only" role="status">{searching ? `${shown.length}명 찾았어요` : ""}</p>
       {shown.length === 0 && (
         <p className="mt-3 rounded-xl border border-dashed border-white/40 p-4 text-center text-sm leading-6 opacity-85">
-          {searching ? <>찾는 교수님이 목록에 없어요.<br />이름을 다시 확인해 주세요.</> : "아직 열린 교수님 트리가 없어요"}
+          {searching
+            ? <>찾는 교수님이 목록에 없어요.<br />{request ? "아래에서 트리를 열어 달라고 요청할 수 있어요." : "이름을 다시 확인해 주세요."}</>
+            : "아직 열린 교수님 트리가 없어요"}
         </p>
       )}
 
@@ -54,6 +61,7 @@ export default function ProfessorList({ professors }: { professors: ProfessorRow
           </li>
         ))}
       </ul>
+      {request && <ProfessorRequestForm isLoggedIn={request.isLoggedIn} suggestedName={searching && shown.length === 0 ? q : ""} />}
     </>
   );
 }

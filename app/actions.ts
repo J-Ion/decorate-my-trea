@@ -310,3 +310,60 @@ export async function adminIssueReadLink(fd: FormData) {
   revalidatePath("/admin");
   redirect(`/admin?tab=list&toast=${error ? "failed" : "link_issued"}`);
 }
+
+// ---------- 교수님 트리 비공개 요청 (S23, spec.md 3장·4.6, 0018) ----------
+export type RequestFormState = { ok: true } | { error: string } | undefined;
+
+// request_professor_tree(0018) 오류 코드 → 사용자 문구 (spec.md 2.3)
+const REQUEST_ERRORS: Record<string, string> = {
+  login_required: "로그인하고 요청해 주세요.",
+  closed: "요청은 12월 16일까지 받았어요.",
+  invalid_name: "교수님 성함을 2~20자로 적어 주세요. 한글·영문만 쓸 수 있어요.",
+  invalid_department: "학과를 다시 골라 주세요.",
+  too_many: "한 사람이 10분까지 요청할 수 있어요.",
+};
+const REQUEST_FAILED = "요청하지 못했어요. 잠시 후 다시 시도해 주세요.";
+
+export async function requestProfessorTree(_: RequestFormState, fd: FormData): Promise<RequestFormState> {
+  const name = String(fd.get("name") ?? "").trim();
+  const department = String(fd.get("department") ?? "").trim();
+  if (!name) return { error: REQUEST_ERRORS.invalid_name };
+  if (!department) return { error: REQUEST_ERRORS.invalid_department };
+  if (demoMode) return { ok: true }; // 데모: 저장하지 않고 성공처럼 (spec.md 2.3)
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("request_professor_tree", { p_name: name, p_department: department });
+  if (error) {
+    console.error("[actions] request_professor_tree", errorInfo(error));
+    return { error: REQUEST_FAILED };
+  }
+  const r = (data ?? {}) as { ok?: boolean; error?: string };
+  return r.ok === true ? { ok: true } : { error: REQUEST_ERRORS[r.error ?? ""] ?? REQUEST_FAILED };
+}
+
+export async function adminSetRequestStatus(fd: FormData) {
+  const back = (toast: string) => `/admin?tab=requests&toast=${toast}`;
+  if (demoMode) redirect(back("demo"));
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(loginPath("/admin?tab=requests"));
+  const { error } = await supabase.rpc("admin_set_request_status", {
+    p_name_key: String(fd.get("name_key") ?? ""), p_department: String(fd.get("department") ?? ""), p_status: String(fd.get("status") ?? ""),
+  });
+  if (error) console.error("[actions] admin_set_request_status", errorInfo(error));
+  revalidatePath("/admin");
+  redirect(back(error ? "failed" : "request_marked"));
+}
+
+export async function adminDeleteProfessorRequest(fd: FormData) {
+  const back = (toast: string) => `/admin?tab=requests&toast=${toast}`;
+  if (demoMode) redirect(back("demo"));
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(loginPath("/admin?tab=requests"));
+  const { error } = await supabase.rpc("admin_delete_professor_request", {
+    p_name_key: String(fd.get("name_key") ?? ""), p_department: String(fd.get("department") ?? ""),
+  });
+  if (error) console.error("[actions] admin_delete_professor_request", errorInfo(error));
+  revalidatePath("/admin");
+  redirect(back(error ? "failed" : "request_deleted"));
+}

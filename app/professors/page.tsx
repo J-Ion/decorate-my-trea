@@ -1,6 +1,6 @@
 import SiteLogo from "@/components/SiteLogo";
 import ProfessorList from "@/components/ProfessorList";
-import { getProfessors } from "@/lib/data";
+import { getProfessorRequestsOpen, getProfessors, getUser } from "@/lib/data";
 import { OG_IMAGE, SITE_NAME } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -14,10 +14,12 @@ export const metadata = {
   twitter: { card: "summary_large_image", title, description, images: [OG_IMAGE] },
 };
 
-// 교수님께 마음 전하기 (spec.md 3장 "학생 → 교수님", 4.6). 로그인 없이 쓰는 화면 — 하트는 2026-12-03에 뺐다
+// 교수님께 마음 전하기 (spec.md 3장 "학생 → 교수님", 4.6). 로그인 없이 쓰는 화면 — 하트는 2026-12-03에 뺐다.
+// 목록 아래 교수님 트리 요청 카드(S23)만 로그인이 필요하다
 export default async function ProfessorsPage() {
   // 닫힌 트리(철회·허락 대기)는 getProfessors 가 빼고 준다 — 이름도 브라우저로 보내지 않는다 (spec.md 4.6, 0012)
-  const professors = await getProfessors();
+  // 요청 카드(S23)는 12/16까지만. 로그인 여부는 요청 버튼을 "로그인하고 요청하기"로 바꿀 때만 쓴다
+  const [professors, requestsOpen, user] = await Promise.all([getProfessors(), getProfessorRequestsOpen(), getUser()]);
 
   return (
     <main className="min-h-dvh" style={{ background: "linear-gradient(#20372b, #2f4d3c)" }}>
@@ -29,7 +31,7 @@ export default async function ProfessorsPage() {
         <p className="mt-2 text-[15px] leading-6 opacity-90">
           허락해 주신 교수님 트리에 익명 감사 편지를 남겨요. 편지는 12월 25일 0시에 교수님께 전해져요.
         </p>
-        <ProfessorList professors={professors} />
+        <ProfessorList professors={professors} request={requestsOpen ? { isLoggedIn: !!user } : undefined} />
       </div>
     </main>
   );

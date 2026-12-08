@@ -405,3 +405,43 @@ export async function getReportedLetters(): Promise<ReportedLetter[]> {
   return ((data ?? []) as unknown as { id: string; content: string; created_at: string; trees: { title: string } | null }[])
     .map((l) => ({ id: l.id, content: l.content, created_at: l.created_at, tree_title: l.trees?.title ?? null }));
 }
+
+// ---------- 교수님 트리 비공개 요청 (S23, spec.md 3장·4.6, 0018) ----------
+/** 요청을 받는 중인지 (12/16까지). 데모는 늘 true. 조회 실패는 false — 요청 카드만 숨기고 목록은 그대로 보인다 */
+export async function getProfessorRequestsOpen(): Promise<boolean> {
+  if (!isConfigured) return true;
+  const { data, error } = await createPublicClient().rpc("professor_requests_open");
+  if (error) {
+    console.error("[data] professor_requests_open", errorInfo(error));
+    return false;
+  }
+  return data === true;
+}
+
+export type ProfessorRequestStatus = "asked" | "declined" | "created";
+export type ProfessorRequestRow = {
+  name_key: string;
+  name: string;
+  /** 학과 id. 이름 + 학과로 묶는다 (학과가 다르면 다른 교수님) */
+  department: string;
+  request_count: number;
+  status: ProfessorRequestStatus | null;
+  last_requested_at: string;
+};
+
+/** /admin 요청 탭: 이름 + 학과로 묶어 요청 수 많은 순, 표시한(거절·트리 만듦) 이름은 아래로 (관리자만, DB 가 is_admin() 확인) */
+export async function getAdminProfessorRequests(): Promise<ProfessorRequestRow[]> {
+  if (!isConfigured) {
+    if (!(await readDemoSession())) return [];
+    const now = new Date().toISOString();
+    return [
+      { name_key: "김oo", name: "김OO", department: "phys", request_count: 12, status: null, last_requested_at: now },
+      { name_key: "박oo", name: "박OO", department: "cse", request_count: 5, status: "asked", last_requested_at: now },
+      { name_key: "이oo", name: "이OO", department: "life", request_count: 3, status: "declined", last_requested_at: now },
+    ];
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_list_professor_requests");
+  if (error) throw error;
+  return ((data ?? []) as ProfessorRequestRow[]).map((r) => ({ ...r, request_count: Number(r.request_count) }));
+}

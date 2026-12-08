@@ -3,17 +3,21 @@ import SiteLogo from "@/components/SiteLogo";
 import { redirect } from "next/navigation";
 import AdminCreateForm from "@/components/AdminCreateForm";
 import AdminProfessorList from "@/components/AdminProfessorList";
+import AdminProfessorRequests from "@/components/AdminProfessorRequests";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 import Toast from "@/components/Toast";
 import { adminResolve } from "@/app/actions";
 import { SITE_URL } from "@/lib/constants";
-import { getAdminSpecialTrees, getProfile, getReportedLetters, getUser, loginPath } from "@/lib/data";
+import {
+  getAdminProfessorRequests, getAdminSpecialTrees, getProfessorRequestsOpen, getProfile, getReportedLetters, getUser, loginPath,
+} from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
 const TABS = [
-  { id: "make", label: "교수님 트리 만들기" },
+  { id: "make", label: "트리 만들기" },
   { id: "list", label: "교수님 목록" },
+  { id: "requests", label: "요청" },
   { id: "reports", label: "신고" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -33,6 +37,8 @@ const TOASTS: Record<string, string> = {
   restored: "편지를 되살렸어요",
   deleted: "편지를 지웠어요",
   failed: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  request_marked: "요청 표시를 바꿨어요",
+  request_deleted: "요청을 지웠어요",
   demo: "데모라 저장되지 않아요",
 };
 
@@ -56,11 +62,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { tab: rawTab, toast } = await searchParams;
   const tab: TabId = TABS.some((t) => t.id === rawTab) ? (rawTab as TabId) : "make";
 
-  // 신고 건수는 탭 이름에 보여 늘 조회한다
-  const [reports, trees] = await Promise.all([
+  // 신고 건수·표시 안 한 요청 수(S23)는 탭 이름에 보여 늘 조회한다
+  const [reports, trees, requests, requestsOpen] = await Promise.all([
     getReportedLetters(),
     tab === "list" ? getAdminSpecialTrees() : Promise.resolve([]),
+    getAdminProfessorRequests(),
+    tab === "requests" ? getProfessorRequestsOpen() : Promise.resolve(false),
   ]);
+  const newRequests = requests.filter((r) => !r.status).length;
   // 최근 만든 순 (D7, spec.md 4.6): admin_list_special_trees 는 만든 순서대로 주므로 뒤집는다.
   // 허락 대기 흐름이 없어져 관심 수·상태 거르기는 보이지 않는다
   const professors = trees.filter((t) => t.kind === "professor").reverse()
@@ -75,7 +84,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </header>
       <h1 className="font-display px-4 pb-2 text-2xl">관리자</h1>
 
-      <nav aria-label="관리자 메뉴" className="grid grid-cols-[1.5fr_1fr_1fr] border-b border-white/20 px-2">
+      <nav aria-label="관리자 메뉴" className="grid grid-cols-[1.2fr_1.2fr_0.8fr_0.8fr] border-b border-white/20 px-2">
         {TABS.map((t) => (
           <Link
             key={t.id}
@@ -83,7 +92,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             aria-current={t.id === tab ? "page" : undefined}
             className={`flex min-h-13 items-center justify-center border-b-[3px] text-sm ${t.id === tab ? "border-white font-bold" : "border-transparent opacity-70"}`}
           >
-            {t.id === "reports" ? `${t.label} ${reports.length}` : t.label}
+            {t.id === "reports" ? `${t.label} ${reports.length}` : t.id === "requests" ? `${t.label} ${newRequests}` : t.label}
           </Link>
         ))}
       </nav>
@@ -104,6 +113,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </div>
             <p className="text-sm leading-6 opacity-85">허락을 받은 교수님만 트리를 만들어요. 만든 트리는 바로 열려 학생들이 편지를 쓸 수 있어요.</p>
             <AdminProfessorList professors={professors} />
+          </section>
+        )}
+
+        {tab === "requests" && (
+          <section aria-label="교수님 트리 요청" className="flex flex-col gap-2.5">
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-display text-xl">교수님 트리 요청</h2>
+              <span className="text-xs opacity-75">많이 요청된 순</span>
+            </div>
+            <AdminProfessorRequests requests={requests} open={requestsOpen} />
           </section>
         )}
 

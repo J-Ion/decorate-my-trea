@@ -569,6 +569,9 @@
 
 > 타임라인을 고칠 수 없는 사람·세션이 찾은 작업을 여기에 적고, 타임라인 편집 권한이 있는 사람이 번호를 붙여 옮깁니다. 옮긴 뒤에는 여기서 지웁니다.
 
+- [x] **트리 제목 줄바꿈: 단어 중간에서 끊기지 않게 (2026-12-08, 브랜치 `task/title-keep-all`)** — 🖥 프론트엔드 찾음, `TreeView`·`WriteForm`은 📱 클라이언트 리뷰 필요. 실서버 교수님 트리 제목("OO 교수님께 드리는 트리")이 375·390px 폭에서 "트/리"로 갈림. 규칙은 `spec.md` 5.1 `/t/[slug]`. 번호를 붙여 타임라인으로 옮겨 주세요
+  - [x] 트리 화면 `<h1>`·편지 쓰기 `<h1>`에 `break-keep` + 띄어쓰기 없는 긴 이름은 `overflow-wrap: anywhere`
+
 - [ ] **S23 교수님 트리 비공개 요청 (2026-12-08, 브랜치 `task/S23-professor-requests`)** — 🛠 서버 (`ProfessorList`·`ProfessorRequestForm`·`AdminProfessorRequests`·`app/admin/page.tsx`·`app/professors/page.tsx`는 🖥 프론트엔드 리뷰). 팀 결정: 학생이 교수님 이름을 적어 요청(로그인, 12/16까지), 요청 수·이름은 관리자만. 규칙은 `spec.md` 3장 "학생 → 교수님" 5번·4.6·5.3 `0018`·6장
   - [x] `0018`: `app_config.request_until`, `professor_requests`·`professor_request_status`(RLS, RPC로만), `request_professor_tree`·`professor_requests_open`·`admin_list_professor_requests`·`admin_set_request_status`·`admin_delete_professor_request` · `test-rls.sql` 케이스 추가
   - [x] `/professors` 요청 카드(이름·학과 필수, 검색 결과가 없으면 이름 미리 채움), `/admin` "요청" 탭(이름 + 학과별 요청 수, 여쭤봄·거절·트리 만듦, 지우기) · 데모 375px 확인

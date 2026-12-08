@@ -214,7 +214,7 @@ export default function TreeView(p: Props) {
         <div className="flex w-full flex-col items-center px-2 pb-2 pt-3">
           {/* 주인 화면(= 내 트리, D7): "내 트리" + 트리 이름만. 받은 편지 수·전구 안내는 뺀다 (spec.md 3장, 5.1) */}
           {p.isOwner && <p className="text-sm opacity-85">내 트리</p>}
-          <h1 ref={headingRef} tabIndex={-1} className="font-display text-center text-[26px] leading-tight outline-none">
+          <h1 ref={headingRef} tabIndex={-1} className="font-display text-center text-[26px] leading-tight outline-none break-keep [overflow-wrap:anywhere]">
             {isSpecial && <span className="mr-1" aria-hidden>{p.tree.kind === "professor" ? "👨‍🏫" : "✨"}</span>}
             {p.tree.title}
           </h1>

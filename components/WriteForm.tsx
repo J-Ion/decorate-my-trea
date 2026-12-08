@@ -239,7 +239,7 @@ export default function WriteForm({ tree, ornaments, season }: Props) {
 
         {step === 1 && (
           <>
-            <h1 ref={headingRef} tabIndex={-1} className="font-display mt-4 text-2xl outline-none">{withNim(tree.owner_name, tree.kind)}의 트리 꾸며주기</h1>
+            <h1 ref={headingRef} tabIndex={-1} className="font-display mt-4 text-2xl outline-none break-keep [overflow-wrap:anywhere]">{withNim(tree.owner_name, tree.kind)}의 트리 꾸며주기</h1>
             <p className="mt-1 text-sm opacity-85">로그인 없이, 익명으로 달 수 있어요.</p>
 
             <div
